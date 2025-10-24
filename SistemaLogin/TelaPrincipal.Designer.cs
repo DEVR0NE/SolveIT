@@ -28,7 +28,11 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(TelaPrincipal));
             this.pnlDashboard = new System.Windows.Forms.Panel();
+            this.label14 = new System.Windows.Forms.Label();
+            this.label13 = new System.Windows.Forms.Label();
+            this.dataGridView1 = new System.Windows.Forms.DataGridView();
             this.label6 = new System.Windows.Forms.Label();
             this.dgvNovosChamados = new System.Windows.Forms.DataGridView();
             this.colId = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -41,13 +45,33 @@
             this.colsolicitante = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colatribuicao = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.pnlAbrirChamado = new System.Windows.Forms.Panel();
+            this.lblarquivo = new System.Windows.Forms.Label();
+            this.butaocancelar = new System.Windows.Forms.Button();
+            this.btnConfirmarChamado = new System.Windows.Forms.Button();
+            this.panel4 = new System.Windows.Forms.Panel();
+            this.textBox4 = new System.Windows.Forms.TextBox();
+            this.pictureEscolhaArquivo = new System.Windows.Forms.PictureBox();
+            this.label12 = new System.Windows.Forms.Label();
+            this.txtDescricaoChamado = new System.Windows.Forms.TextBox();
+            this.cmbCategoriaChamado = new System.Windows.Forms.ComboBox();
+            this.cmbPrioridadeChamado = new System.Windows.Forms.ComboBox();
+            this.panel6 = new System.Windows.Forms.Panel();
+            this.txtEmailContato = new System.Windows.Forms.TextBox();
+            this.label11 = new System.Windows.Forms.Label();
+            this.label10 = new System.Windows.Forms.Label();
+            this.label9 = new System.Windows.Forms.Label();
+            this.panel3 = new System.Windows.Forms.Panel();
+            this.txtSolicitanteChamado = new System.Windows.Forms.TextBox();
+            this.label8 = new System.Windows.Forms.Label();
+            this.panel2 = new System.Windows.Forms.Panel();
+            this.txtTituloChamado = new System.Windows.Forms.TextBox();
+            this.label7 = new System.Windows.Forms.Label();
+            this.label1 = new System.Windows.Forms.Label();
             this.pnlHeader = new System.Windows.Forms.Panel();
             this.lblBoasVindas = new System.Windows.Forms.Label();
             this.pictureBox4 = new System.Windows.Forms.PictureBox();
             this.pictureBox3 = new System.Windows.Forms.PictureBox();
-            this.btnAbrirChamado = new RoundedButton();
             this.pictureBox2 = new System.Windows.Forms.PictureBox();
-            this.roundedButton1 = new RoundedButton();
             this.label5 = new System.Windows.Forms.Label();
             this.label4 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
@@ -55,8 +79,45 @@
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
             this.panel1 = new System.Windows.Forms.Panel();
             this.pictureBox5 = new System.Windows.Forms.PictureBox();
+            this.pnlRelatorios = new System.Windows.Forms.Panel();
+            this.pnlTodosChamados = new System.Windows.Forms.Panel();
+            this.pnlConfiguracoes = new System.Windows.Forms.Panel();
+            this.openFileDialog1 = new System.Windows.Forms.OpenFileDialog();
+            this.pnlPerfil = new System.Windows.Forms.Panel();
+            this.txtPerfilTelefone = new System.Windows.Forms.TextBox();
+            this.txtPerfilEmail = new System.Windows.Forms.TextBox();
+            this.txtPerfilNomeUsuario = new System.Windows.Forms.TextBox();
+            this.txtPerfilNomeCompleto = new System.Windows.Forms.TextBox();
+            this.txtPerfilArea = new System.Windows.Forms.TextBox();
+            this.txtPerfilDataCadastro = new System.Windows.Forms.TextBox();
+            this.panel11 = new System.Windows.Forms.Panel();
+            this.panel10 = new System.Windows.Forms.Panel();
+            this.panel9 = new System.Windows.Forms.Panel();
+            this.panel8 = new System.Windows.Forms.Panel();
+            this.panel7 = new System.Windows.Forms.Panel();
+            this.panel5 = new System.Windows.Forms.Panel();
+            this.button2 = new System.Windows.Forms.Button();
+            this.button1 = new System.Windows.Forms.Button();
+            this.label21 = new System.Windows.Forms.Label();
+            this.label20 = new System.Windows.Forms.Label();
+            this.lblnomecompleto = new System.Windows.Forms.Label();
+            this.label18 = new System.Windows.Forms.Label();
+            this.lblemail = new System.Windows.Forms.Label();
+            this.lblbnomedousuario = new System.Windows.Forms.Label();
+            this.label15 = new System.Windows.Forms.Label();
+            this.pictureBox6 = new System.Windows.Forms.PictureBox();
+            this.lblBoasVindas1 = new System.Windows.Forms.Label();
+            this.btnAbrirChamado = new RoundedButton();
+            this.btnConfiguracoes = new RoundedButton();
             this.pnlDashboard.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvNovosChamados)).BeginInit();
+            this.pnlAbrirChamado.SuspendLayout();
+            this.panel4.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.pictureEscolhaArquivo)).BeginInit();
+            this.panel6.SuspendLayout();
+            this.panel3.SuspendLayout();
+            this.panel2.SuspendLayout();
             this.pnlHeader.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox4)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).BeginInit();
@@ -64,10 +125,15 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
             this.panel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox5)).BeginInit();
+            this.pnlPerfil.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).BeginInit();
             this.SuspendLayout();
             // 
             // pnlDashboard
             // 
+            this.pnlDashboard.Controls.Add(this.label14);
+            this.pnlDashboard.Controls.Add(this.label13);
+            this.pnlDashboard.Controls.Add(this.dataGridView1);
             this.pnlDashboard.Controls.Add(this.label6);
             this.pnlDashboard.Controls.Add(this.dgvNovosChamados);
             this.pnlDashboard.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -76,13 +142,43 @@
             this.pnlDashboard.Size = new System.Drawing.Size(1924, 1024);
             this.pnlDashboard.TabIndex = 17;
             // 
+            // label14
+            // 
+            this.label14.AutoSize = true;
+            this.label14.Font = new System.Drawing.Font("Nirmala UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label14.ForeColor = System.Drawing.SystemColors.MenuHighlight;
+            this.label14.Location = new System.Drawing.Point(1765, 614);
+            this.label14.Name = "label14";
+            this.label14.Size = new System.Drawing.Size(57, 21);
+            this.label14.TabIndex = 34;
+            this.label14.Text = "Filtros";
+            // 
+            // label13
+            // 
+            this.label13.AutoSize = true;
+            this.label13.Font = new System.Drawing.Font("Nirmala UI", 15.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label13.Location = new System.Drawing.Point(20, 607);
+            this.label13.Name = "label13";
+            this.label13.Size = new System.Drawing.Size(225, 30);
+            this.label13.TabIndex = 33;
+            this.label13.Text = "Chamados Atribuídos";
+            this.label13.Click += new System.EventHandler(this.label13_Click);
+            // 
+            // dataGridView1
+            // 
+            this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.dataGridView1.Location = new System.Drawing.Point(25, 642);
+            this.dataGridView1.Name = "dataGridView1";
+            this.dataGridView1.Size = new System.Drawing.Size(1842, 340);
+            this.dataGridView1.TabIndex = 32;
+            // 
             // label6
             // 
             this.label6.AutoSize = true;
-            this.label6.Font = new System.Drawing.Font("Microsoft Sans Serif", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label6.Location = new System.Drawing.Point(20, 72);
+            this.label6.Font = new System.Drawing.Font("Nirmala UI", 15.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label6.Location = new System.Drawing.Point(20, 67);
             this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(182, 25);
+            this.label6.Size = new System.Drawing.Size(184, 30);
             this.label6.TabIndex = 31;
             this.label6.Text = "Novos Chamados";
             // 
@@ -105,19 +201,22 @@
             this.dgvNovosChamados.Location = new System.Drawing.Point(25, 100);
             this.dgvNovosChamados.Name = "dgvNovosChamados";
             this.dgvNovosChamados.ReadOnly = true;
-            this.dgvNovosChamados.Size = new System.Drawing.Size(1875, 510);
+            this.dgvNovosChamados.Size = new System.Drawing.Size(1875, 485);
             this.dgvNovosChamados.TabIndex = 30;
+            this.dgvNovosChamados.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvNovosChamados_CellContentClick);
             // 
             // colId
             // 
             this.colId.DataPropertyName = "ID";
+            this.colId.FillWeight = 25.04571F;
             this.colId.HeaderText = "ID";
             this.colId.Name = "colId";
             this.colId.ReadOnly = true;
             // 
             // Coltitulo
             // 
-            this.Coltitulo.DataPropertyName = "Título";
+            this.Coltitulo.DataPropertyName = "Titulo";
+            this.Coltitulo.FillWeight = 22.56722F;
             this.Coltitulo.HeaderText = "Título";
             this.Coltitulo.Name = "Coltitulo";
             this.Coltitulo.ReadOnly = true;
@@ -125,6 +224,7 @@
             // colprioridade
             // 
             this.colprioridade.DataPropertyName = "Prioridade";
+            this.colprioridade.FillWeight = 22.56722F;
             this.colprioridade.HeaderText = "Prioridade";
             this.colprioridade.Name = "colprioridade";
             this.colprioridade.ReadOnly = true;
@@ -132,6 +232,7 @@
             // colcategoria
             // 
             this.colcategoria.DataPropertyName = "Categoria";
+            this.colcategoria.FillWeight = 22.56722F;
             this.colcategoria.HeaderText = "Categoria";
             this.colcategoria.Name = "colcategoria";
             this.colcategoria.ReadOnly = true;
@@ -139,20 +240,23 @@
             // colstatus
             // 
             this.colstatus.DataPropertyName = "Status";
+            this.colstatus.FillWeight = 22.56722F;
             this.colstatus.HeaderText = "Status";
             this.colstatus.Name = "colstatus";
             this.colstatus.ReadOnly = true;
             // 
             // coldata
             // 
-            this.coldata.DataPropertyName = "Data";
+            this.coldata.DataPropertyName = "DataCriacao";
+            this.coldata.FillWeight = 22.56722F;
             this.coldata.HeaderText = "Data";
             this.coldata.Name = "coldata";
             this.coldata.ReadOnly = true;
             // 
             // colempresa
             // 
-            this.colempresa.DataPropertyName = "Empresa";
+            this.colempresa.DataPropertyName = "NomeEmpresa";
+            this.colempresa.FillWeight = 22.56722F;
             this.colempresa.HeaderText = "Empresa";
             this.colempresa.Name = "colempresa";
             this.colempresa.ReadOnly = true;
@@ -160,6 +264,7 @@
             // colsolicitante
             // 
             this.colsolicitante.DataPropertyName = "Solicitante";
+            this.colsolicitante.FillWeight = 22.56722F;
             this.colsolicitante.HeaderText = "Solicitante";
             this.colsolicitante.Name = "colsolicitante";
             this.colsolicitante.ReadOnly = true;
@@ -167,18 +272,303 @@
             // colatribuicao
             // 
             this.colatribuicao.DataPropertyName = "Atribuição";
+            this.colatribuicao.FillWeight = 22.56722F;
             this.colatribuicao.HeaderText = "Atribuição";
             this.colatribuicao.Name = "colatribuicao";
             this.colatribuicao.ReadOnly = true;
             // 
             // pnlAbrirChamado
             // 
+            this.pnlAbrirChamado.AutoSize = true;
+            this.pnlAbrirChamado.BackColor = System.Drawing.Color.White;
+            this.pnlAbrirChamado.Controls.Add(this.lblarquivo);
+            this.pnlAbrirChamado.Controls.Add(this.butaocancelar);
+            this.pnlAbrirChamado.Controls.Add(this.btnConfirmarChamado);
+            this.pnlAbrirChamado.Controls.Add(this.panel4);
+            this.pnlAbrirChamado.Controls.Add(this.pictureEscolhaArquivo);
+            this.pnlAbrirChamado.Controls.Add(this.label12);
+            this.pnlAbrirChamado.Controls.Add(this.txtDescricaoChamado);
+            this.pnlAbrirChamado.Controls.Add(this.cmbCategoriaChamado);
+            this.pnlAbrirChamado.Controls.Add(this.cmbPrioridadeChamado);
+            this.pnlAbrirChamado.Controls.Add(this.panel6);
+            this.pnlAbrirChamado.Controls.Add(this.label11);
+            this.pnlAbrirChamado.Controls.Add(this.label10);
+            this.pnlAbrirChamado.Controls.Add(this.label9);
+            this.pnlAbrirChamado.Controls.Add(this.panel3);
+            this.pnlAbrirChamado.Controls.Add(this.label8);
+            this.pnlAbrirChamado.Controls.Add(this.panel2);
+            this.pnlAbrirChamado.Controls.Add(this.label7);
+            this.pnlAbrirChamado.Controls.Add(this.label1);
             this.pnlAbrirChamado.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlAbrirChamado.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.pnlAbrirChamado.Location = new System.Drawing.Point(0, 0);
             this.pnlAbrirChamado.Name = "pnlAbrirChamado";
             this.pnlAbrirChamado.Size = new System.Drawing.Size(1924, 1024);
             this.pnlAbrirChamado.TabIndex = 32;
             this.pnlAbrirChamado.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlAbrirChamado_Paint);
+            // 
+            // lblarquivo
+            // 
+            this.lblarquivo.AutoSize = true;
+            this.lblarquivo.Font = new System.Drawing.Font("Nirmala UI", 15F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblarquivo.Location = new System.Drawing.Point(1001, 588);
+            this.lblarquivo.Name = "lblarquivo";
+            this.lblarquivo.Size = new System.Drawing.Size(147, 28);
+            this.lblarquivo.TabIndex = 15;
+            this.lblarquivo.Text = "Anexar Arquivo";
+            // 
+            // butaocancelar
+            // 
+            this.butaocancelar.BackColor = System.Drawing.SystemColors.ButtonShadow;
+            this.butaocancelar.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.butaocancelar.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.butaocancelar.ForeColor = System.Drawing.Color.White;
+            this.butaocancelar.Location = new System.Drawing.Point(1593, 893);
+            this.butaocancelar.Name = "butaocancelar";
+            this.butaocancelar.Size = new System.Drawing.Size(216, 55);
+            this.butaocancelar.TabIndex = 14;
+            this.butaocancelar.Text = "Cancelar";
+            this.butaocancelar.UseVisualStyleBackColor = false;
+            this.butaocancelar.Click += new System.EventHandler(this.butaocancelar_Click);
+            // 
+            // btnConfirmarChamado
+            // 
+            this.btnConfirmarChamado.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.btnConfirmarChamado.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnConfirmarChamado.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnConfirmarChamado.ForeColor = System.Drawing.Color.White;
+            this.btnConfirmarChamado.Location = new System.Drawing.Point(1300, 893);
+            this.btnConfirmarChamado.Name = "btnConfirmarChamado";
+            this.btnConfirmarChamado.Size = new System.Drawing.Size(266, 55);
+            this.btnConfirmarChamado.TabIndex = 13;
+            this.btnConfirmarChamado.Text = "Confirmar";
+            this.btnConfirmarChamado.UseVisualStyleBackColor = false;
+            this.btnConfirmarChamado.Click += new System.EventHandler(this.btnConfirmarChamado_Click);
+            // 
+            // panel4
+            // 
+            this.panel4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel4.Controls.Add(this.textBox4);
+            this.panel4.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.panel4.Location = new System.Drawing.Point(1039, 638);
+            this.panel4.Name = "panel4";
+            this.panel4.Size = new System.Drawing.Size(770, 33);
+            this.panel4.TabIndex = 4;
+            // 
+            // textBox4
+            // 
+            this.textBox4.BackColor = System.Drawing.Color.White;
+            this.textBox4.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.textBox4.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.textBox4.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.textBox4.Location = new System.Drawing.Point(-1, 3);
+            this.textBox4.Name = "textBox4";
+            this.textBox4.Size = new System.Drawing.Size(766, 26);
+            this.textBox4.TabIndex = 2;
+            this.textBox4.TextChanged += new System.EventHandler(this.textBox4_TextChanged);
+            // 
+            // pictureEscolhaArquivo
+            // 
+            this.pictureEscolhaArquivo.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.pictureEscolhaArquivo.Image = global::SistemaLogin.Properties.Resources.mais__2_;
+            this.pictureEscolhaArquivo.Location = new System.Drawing.Point(1004, 635);
+            this.pictureEscolhaArquivo.Name = "pictureEscolhaArquivo";
+            this.pictureEscolhaArquivo.Size = new System.Drawing.Size(40, 40);
+            this.pictureEscolhaArquivo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureEscolhaArquivo.TabIndex = 12;
+            this.pictureEscolhaArquivo.TabStop = false;
+            this.pictureEscolhaArquivo.Click += new System.EventHandler(this.pictureEscolhaArquivo_Click);
+            // 
+            // label12
+            // 
+            this.label12.Font = new System.Drawing.Font("Nirmala UI", 15F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label12.Location = new System.Drawing.Point(1000, 233);
+            this.label12.Name = "label12";
+            this.label12.Size = new System.Drawing.Size(116, 48);
+            this.label12.TabIndex = 11;
+            this.label12.Text = "Descrição*";
+            this.label12.Click += new System.EventHandler(this.label12_Click);
+            // 
+            // txtDescricaoChamado
+            // 
+            this.txtDescricaoChamado.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.txtDescricaoChamado.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtDescricaoChamado.Location = new System.Drawing.Point(1004, 284);
+            this.txtDescricaoChamado.Multiline = true;
+            this.txtDescricaoChamado.Name = "txtDescricaoChamado";
+            this.txtDescricaoChamado.Size = new System.Drawing.Size(805, 272);
+            this.txtDescricaoChamado.TabIndex = 10;
+            this.txtDescricaoChamado.TextChanged += new System.EventHandler(this.textBox3_TextChanged);
+            // 
+            // cmbCategoriaChamado
+            // 
+            this.cmbCategoriaChamado.BackColor = System.Drawing.Color.White;
+            this.cmbCategoriaChamado.Cursor = System.Windows.Forms.Cursors.Default;
+            this.cmbCategoriaChamado.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.cmbCategoriaChamado.FormattingEnabled = true;
+            this.cmbCategoriaChamado.ItemHeight = 25;
+            this.cmbCategoriaChamado.Items.AddRange(new object[] {
+            "Problemas com computador",
+            "Falha de software",
+            "Erro de sistema",
+            "Solicitação de acesso (VPN, sistema, rede)",
+            "Impressora não funciona",
+            "Internet lenta ou sem conexão",
+            "Atualização de sistema",
+            "Instalação de software",
+            "Outros"});
+            this.cmbCategoriaChamado.Location = new System.Drawing.Point(127, 635);
+            this.cmbCategoriaChamado.Name = "cmbCategoriaChamado";
+            this.cmbCategoriaChamado.Size = new System.Drawing.Size(490, 33);
+            this.cmbCategoriaChamado.TabIndex = 9;
+            this.cmbCategoriaChamado.SelectedIndexChanged += new System.EventHandler(this.comboBox2_SelectedIndexChanged);
+            // 
+            // cmbPrioridadeChamado
+            // 
+            this.cmbPrioridadeChamado.Cursor = System.Windows.Forms.Cursors.Default;
+            this.cmbPrioridadeChamado.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.cmbPrioridadeChamado.FormattingEnabled = true;
+            this.cmbPrioridadeChamado.ItemHeight = 25;
+            this.cmbPrioridadeChamado.Items.AddRange(new object[] {
+            "Baixa",
+            "Média",
+            "Alta",
+            "Urgente"});
+            this.cmbPrioridadeChamado.Location = new System.Drawing.Point(125, 523);
+            this.cmbPrioridadeChamado.Name = "cmbPrioridadeChamado";
+            this.cmbPrioridadeChamado.Size = new System.Drawing.Size(492, 33);
+            this.cmbPrioridadeChamado.TabIndex = 8;
+            this.cmbPrioridadeChamado.SelectedIndexChanged += new System.EventHandler(this.comboBox1_SelectedIndexChanged);
+            // 
+            // panel6
+            // 
+            this.panel6.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel6.Controls.Add(this.txtEmailContato);
+            this.panel6.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.panel6.Location = new System.Drawing.Point(125, 757);
+            this.panel6.Name = "panel6";
+            this.panel6.Size = new System.Drawing.Size(492, 33);
+            this.panel6.TabIndex = 6;
+            this.panel6.Paint += new System.Windows.Forms.PaintEventHandler(this.panel6_Paint);
+            // 
+            // txtEmailContato
+            // 
+            this.txtEmailContato.BackColor = System.Drawing.Color.White;
+            this.txtEmailContato.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtEmailContato.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.txtEmailContato.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtEmailContato.Location = new System.Drawing.Point(-1, 3);
+            this.txtEmailContato.Name = "txtEmailContato";
+            this.txtEmailContato.Size = new System.Drawing.Size(486, 26);
+            this.txtEmailContato.TabIndex = 2;
+            this.txtEmailContato.TextChanged += new System.EventHandler(this.textBox5_TextChanged);
+            // 
+            // label11
+            // 
+            this.label11.Font = new System.Drawing.Font("Nirmala UI", 15F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label11.Location = new System.Drawing.Point(122, 706);
+            this.label11.Name = "label11";
+            this.label11.Size = new System.Drawing.Size(185, 48);
+            this.label11.TabIndex = 7;
+            this.label11.Text = "E-mail de contato*";
+            this.label11.Click += new System.EventHandler(this.label11_Click);
+            // 
+            // label10
+            // 
+            this.label10.Font = new System.Drawing.Font("Nirmala UI", 15F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label10.Location = new System.Drawing.Point(122, 584);
+            this.label10.Name = "label10";
+            this.label10.Size = new System.Drawing.Size(112, 48);
+            this.label10.TabIndex = 6;
+            this.label10.Text = "Categoria*";
+            this.label10.Click += new System.EventHandler(this.label10_Click);
+            // 
+            // label9
+            // 
+            this.label9.Font = new System.Drawing.Font("Nirmala UI", 15F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label9.Location = new System.Drawing.Point(122, 472);
+            this.label9.Name = "label9";
+            this.label9.Size = new System.Drawing.Size(112, 48);
+            this.label9.TabIndex = 5;
+            this.label9.Text = "Prioridade*";
+            this.label9.Click += new System.EventHandler(this.label9_Click);
+            // 
+            // panel3
+            // 
+            this.panel3.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel3.Controls.Add(this.txtSolicitanteChamado);
+            this.panel3.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.panel3.Location = new System.Drawing.Point(125, 405);
+            this.panel3.Name = "panel3";
+            this.panel3.Size = new System.Drawing.Size(492, 34);
+            this.panel3.TabIndex = 4;
+            this.panel3.Paint += new System.Windows.Forms.PaintEventHandler(this.panel3_Paint);
+            // 
+            // txtSolicitanteChamado
+            // 
+            this.txtSolicitanteChamado.BackColor = System.Drawing.Color.White;
+            this.txtSolicitanteChamado.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtSolicitanteChamado.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.txtSolicitanteChamado.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtSolicitanteChamado.Location = new System.Drawing.Point(3, 3);
+            this.txtSolicitanteChamado.Name = "txtSolicitanteChamado";
+            this.txtSolicitanteChamado.Size = new System.Drawing.Size(488, 26);
+            this.txtSolicitanteChamado.TabIndex = 2;
+            this.txtSolicitanteChamado.TextChanged += new System.EventHandler(this.textBox2_TextChanged);
+            // 
+            // label8
+            // 
+            this.label8.Font = new System.Drawing.Font("Nirmala UI", 15F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label8.Location = new System.Drawing.Point(122, 354);
+            this.label8.Name = "label8";
+            this.label8.Size = new System.Drawing.Size(206, 48);
+            this.label8.TabIndex = 4;
+            this.label8.Text = "Nome do Solicitante*";
+            this.label8.Click += new System.EventHandler(this.label8_Click);
+            // 
+            // panel2
+            // 
+            this.panel2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel2.Controls.Add(this.txtTituloChamado);
+            this.panel2.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.panel2.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.panel2.Location = new System.Drawing.Point(125, 284);
+            this.panel2.Name = "panel2";
+            this.panel2.Size = new System.Drawing.Size(492, 35);
+            this.panel2.TabIndex = 3;
+            this.panel2.Paint += new System.Windows.Forms.PaintEventHandler(this.panel2_Paint);
+            // 
+            // txtTituloChamado
+            // 
+            this.txtTituloChamado.BackColor = System.Drawing.Color.White;
+            this.txtTituloChamado.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtTituloChamado.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.txtTituloChamado.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtTituloChamado.Location = new System.Drawing.Point(-1, 3);
+            this.txtTituloChamado.Name = "txtTituloChamado";
+            this.txtTituloChamado.Size = new System.Drawing.Size(490, 26);
+            this.txtTituloChamado.TabIndex = 2;
+            this.txtTituloChamado.TextChanged += new System.EventHandler(this.txtTituloChamado_TextChanged);
+            // 
+            // label7
+            // 
+            this.label7.Font = new System.Drawing.Font("Nirmala UI", 15F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label7.Location = new System.Drawing.Point(120, 233);
+            this.label7.Name = "label7";
+            this.label7.Size = new System.Drawing.Size(71, 48);
+            this.label7.TabIndex = 1;
+            this.label7.Text = "Titulo*";
+            this.label7.Click += new System.EventHandler(this.label7_Click);
+            // 
+            // label1
+            // 
+            this.label1.Font = new System.Drawing.Font("Nirmala UI", 20.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label1.Location = new System.Drawing.Point(120, 128);
+            this.label1.Name = "label1";
+            this.label1.Size = new System.Drawing.Size(311, 48);
+            this.label1.TabIndex = 0;
+            this.label1.Text = "Abertura de Chamado";
+            this.label1.Click += new System.EventHandler(this.label1_Click);
             // 
             // pnlHeader
             // 
@@ -188,7 +578,7 @@
             this.pnlHeader.Controls.Add(this.pictureBox3);
             this.pnlHeader.Controls.Add(this.btnAbrirChamado);
             this.pnlHeader.Controls.Add(this.pictureBox2);
-            this.pnlHeader.Controls.Add(this.roundedButton1);
+            this.pnlHeader.Controls.Add(this.btnConfiguracoes);
             this.pnlHeader.Controls.Add(this.label5);
             this.pnlHeader.Controls.Add(this.label4);
             this.pnlHeader.Controls.Add(this.label3);
@@ -210,6 +600,7 @@
             this.lblBoasVindas.Size = new System.Drawing.Size(145, 32);
             this.lblBoasVindas.TabIndex = 43;
             this.lblBoasVindas.Text = "Olá, (Nome)";
+            this.lblBoasVindas.Click += new System.EventHandler(this.lblBoasVindas_Click);
             // 
             // pictureBox4
             // 
@@ -234,22 +625,7 @@
             this.pictureBox3.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.pictureBox3.TabIndex = 41;
             this.pictureBox3.TabStop = false;
-            // 
-            // btnAbrirChamado
-            // 
-            this.btnAbrirChamado.BackColor = System.Drawing.SystemColors.Highlight;
-            this.btnAbrirChamado.CornerRadius = 20;
-            this.btnAbrirChamado.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnAbrirChamado.FlatAppearance.BorderColor = System.Drawing.Color.White;
-            this.btnAbrirChamado.FlatAppearance.BorderSize = 3;
-            this.btnAbrirChamado.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnAbrirChamado.ForeColor = System.Drawing.Color.White;
-            this.btnAbrirChamado.Location = new System.Drawing.Point(1216, 9);
-            this.btnAbrirChamado.Name = "btnAbrirChamado";
-            this.btnAbrirChamado.Size = new System.Drawing.Size(173, 37);
-            this.btnAbrirChamado.TabIndex = 40;
-            this.btnAbrirChamado.Text = "     Abrir Chamado";
-            this.btnAbrirChamado.UseVisualStyleBackColor = false;
+            this.pictureBox3.Click += new System.EventHandler(this.pictureBox3_Click);
             // 
             // pictureBox2
             // 
@@ -262,22 +638,7 @@
             this.pictureBox2.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.pictureBox2.TabIndex = 39;
             this.pictureBox2.TabStop = false;
-            // 
-            // roundedButton1
-            // 
-            this.roundedButton1.BackColor = System.Drawing.SystemColors.Highlight;
-            this.roundedButton1.CornerRadius = 20;
-            this.roundedButton1.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.roundedButton1.FlatAppearance.BorderColor = System.Drawing.Color.White;
-            this.roundedButton1.FlatAppearance.BorderSize = 3;
-            this.roundedButton1.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.roundedButton1.ForeColor = System.Drawing.Color.White;
-            this.roundedButton1.Location = new System.Drawing.Point(1035, 9);
-            this.roundedButton1.Name = "roundedButton1";
-            this.roundedButton1.Size = new System.Drawing.Size(163, 37);
-            this.roundedButton1.TabIndex = 38;
-            this.roundedButton1.Text = "     Configurações";
-            this.roundedButton1.UseVisualStyleBackColor = false;
+            this.pictureBox2.Click += new System.EventHandler(this.pictureBox2_Click);
             // 
             // label5
             // 
@@ -290,6 +651,7 @@
             this.label5.Size = new System.Drawing.Size(104, 32);
             this.label5.TabIndex = 37;
             this.label5.Text = "Relatórios";
+            this.label5.Click += new System.EventHandler(this.label5_Click);
             // 
             // label4
             // 
@@ -302,6 +664,7 @@
             this.label4.Size = new System.Drawing.Size(199, 32);
             this.label4.TabIndex = 36;
             this.label4.Text = "Todos os Chamados";
+            this.label4.Click += new System.EventHandler(this.label4_Click);
             // 
             // label3
             // 
@@ -314,6 +677,7 @@
             this.label3.Size = new System.Drawing.Size(71, 32);
             this.label3.TabIndex = 35;
             this.label3.Text = "Home";
+            this.label3.Click += new System.EventHandler(this.label3_Click);
             // 
             // label2
             // 
@@ -357,6 +721,346 @@
             this.pictureBox5.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.pictureBox5.TabIndex = 45;
             this.pictureBox5.TabStop = false;
+            this.pictureBox5.Click += new System.EventHandler(this.pictureBox5_Click);
+            // 
+            // pnlRelatorios
+            // 
+            this.pnlRelatorios.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlRelatorios.Location = new System.Drawing.Point(0, 0);
+            this.pnlRelatorios.Name = "pnlRelatorios";
+            this.pnlRelatorios.Size = new System.Drawing.Size(1924, 1024);
+            this.pnlRelatorios.TabIndex = 15;
+            this.pnlRelatorios.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlRelatorios_Paint);
+            // 
+            // pnlTodosChamados
+            // 
+            this.pnlTodosChamados.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlTodosChamados.Location = new System.Drawing.Point(0, 0);
+            this.pnlTodosChamados.Name = "pnlTodosChamados";
+            this.pnlTodosChamados.Size = new System.Drawing.Size(1924, 1024);
+            this.pnlTodosChamados.TabIndex = 0;
+            // 
+            // pnlConfiguracoes
+            // 
+            this.pnlConfiguracoes.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlConfiguracoes.Location = new System.Drawing.Point(0, 0);
+            this.pnlConfiguracoes.Name = "pnlConfiguracoes";
+            this.pnlConfiguracoes.Size = new System.Drawing.Size(1924, 1024);
+            this.pnlConfiguracoes.TabIndex = 0;
+            // 
+            // openFileDialog1
+            // 
+            this.openFileDialog1.FileName = "openFileDialog1";
+            this.openFileDialog1.FileOk += new System.ComponentModel.CancelEventHandler(this.openFileDialog1_FileOk);
+            // 
+            // pnlPerfil
+            // 
+            this.pnlPerfil.BackColor = System.Drawing.SystemColors.Menu;
+            this.pnlPerfil.Controls.Add(this.txtPerfilTelefone);
+            this.pnlPerfil.Controls.Add(this.txtPerfilEmail);
+            this.pnlPerfil.Controls.Add(this.txtPerfilNomeUsuario);
+            this.pnlPerfil.Controls.Add(this.txtPerfilNomeCompleto);
+            this.pnlPerfil.Controls.Add(this.txtPerfilArea);
+            this.pnlPerfil.Controls.Add(this.txtPerfilDataCadastro);
+            this.pnlPerfil.Controls.Add(this.panel11);
+            this.pnlPerfil.Controls.Add(this.panel10);
+            this.pnlPerfil.Controls.Add(this.panel9);
+            this.pnlPerfil.Controls.Add(this.panel8);
+            this.pnlPerfil.Controls.Add(this.panel7);
+            this.pnlPerfil.Controls.Add(this.panel5);
+            this.pnlPerfil.Controls.Add(this.button2);
+            this.pnlPerfil.Controls.Add(this.button1);
+            this.pnlPerfil.Controls.Add(this.label21);
+            this.pnlPerfil.Controls.Add(this.label20);
+            this.pnlPerfil.Controls.Add(this.lblnomecompleto);
+            this.pnlPerfil.Controls.Add(this.label18);
+            this.pnlPerfil.Controls.Add(this.lblemail);
+            this.pnlPerfil.Controls.Add(this.lblbnomedousuario);
+            this.pnlPerfil.Controls.Add(this.label15);
+            this.pnlPerfil.Controls.Add(this.pictureBox6);
+            this.pnlPerfil.Controls.Add(this.lblBoasVindas1);
+            this.pnlPerfil.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlPerfil.Location = new System.Drawing.Point(0, 0);
+            this.pnlPerfil.Name = "pnlPerfil";
+            this.pnlPerfil.Size = new System.Drawing.Size(1924, 1024);
+            this.pnlPerfil.TabIndex = 35;
+            this.pnlPerfil.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlPerfil_Paint);
+            // 
+            // txtPerfilTelefone
+            // 
+            this.txtPerfilTelefone.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtPerfilTelefone.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtPerfilTelefone.Location = new System.Drawing.Point(89, 778);
+            this.txtPerfilTelefone.Name = "txtPerfilTelefone";
+            this.txtPerfilTelefone.Size = new System.Drawing.Size(470, 26);
+            this.txtPerfilTelefone.TabIndex = 5;
+            this.txtPerfilTelefone.Enter += new System.EventHandler(this.txtPerfilTelefone_Enter);
+            this.txtPerfilTelefone.Leave += new System.EventHandler(this.txtPerfilTelefone_Leave);
+            // 
+            // txtPerfilEmail
+            // 
+            this.txtPerfilEmail.BackColor = System.Drawing.SystemColors.Window;
+            this.txtPerfilEmail.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtPerfilEmail.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtPerfilEmail.Location = new System.Drawing.Point(89, 646);
+            this.txtPerfilEmail.Name = "txtPerfilEmail";
+            this.txtPerfilEmail.Size = new System.Drawing.Size(470, 26);
+            this.txtPerfilEmail.TabIndex = 4;
+            this.txtPerfilEmail.Enter += new System.EventHandler(this.txtPerfilEmail_Enter);
+            this.txtPerfilEmail.Leave += new System.EventHandler(this.txtPerfilEmail_Leave);
+            // 
+            // txtPerfilNomeUsuario
+            // 
+            this.txtPerfilNomeUsuario.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtPerfilNomeUsuario.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtPerfilNomeUsuario.Location = new System.Drawing.Point(89, 500);
+            this.txtPerfilNomeUsuario.Name = "txtPerfilNomeUsuario";
+            this.txtPerfilNomeUsuario.Size = new System.Drawing.Size(470, 26);
+            this.txtPerfilNomeUsuario.TabIndex = 3;
+            this.txtPerfilNomeUsuario.Enter += new System.EventHandler(this.txtPerfilNomeUsuario_Enter);
+            this.txtPerfilNomeUsuario.Leave += new System.EventHandler(this.txtPerfilNomeUsuario_Leave);
+            // 
+            // txtPerfilNomeCompleto
+            // 
+            this.txtPerfilNomeCompleto.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtPerfilNomeCompleto.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtPerfilNomeCompleto.Location = new System.Drawing.Point(962, 500);
+            this.txtPerfilNomeCompleto.Name = "txtPerfilNomeCompleto";
+            this.txtPerfilNomeCompleto.Size = new System.Drawing.Size(470, 26);
+            this.txtPerfilNomeCompleto.TabIndex = 6;
+            this.txtPerfilNomeCompleto.Enter += new System.EventHandler(this.txtPerfilNomeCompleto_Enter);
+            this.txtPerfilNomeCompleto.Leave += new System.EventHandler(this.txtPerfilNomeCompleto_Leave);
+            // 
+            // txtPerfilArea
+            // 
+            this.txtPerfilArea.BackColor = System.Drawing.SystemColors.Window;
+            this.txtPerfilArea.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtPerfilArea.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtPerfilArea.Location = new System.Drawing.Point(962, 646);
+            this.txtPerfilArea.Name = "txtPerfilArea";
+            this.txtPerfilArea.Size = new System.Drawing.Size(470, 26);
+            this.txtPerfilArea.TabIndex = 7;
+            this.txtPerfilArea.Enter += new System.EventHandler(this.txtPerfilArea_Enter);
+            this.txtPerfilArea.Leave += new System.EventHandler(this.txtPerfilArea_Leave);
+            // 
+            // txtPerfilDataCadastro
+            // 
+            this.txtPerfilDataCadastro.BackColor = System.Drawing.SystemColors.Window;
+            this.txtPerfilDataCadastro.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtPerfilDataCadastro.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtPerfilDataCadastro.Location = new System.Drawing.Point(962, 778);
+            this.txtPerfilDataCadastro.Name = "txtPerfilDataCadastro";
+            this.txtPerfilDataCadastro.Size = new System.Drawing.Size(470, 26);
+            this.txtPerfilDataCadastro.TabIndex = 8;
+            this.txtPerfilDataCadastro.Enter += new System.EventHandler(this.txtPerfilDataCadastro_Enter);
+            this.txtPerfilDataCadastro.Leave += new System.EventHandler(this.txtPerfilDataCadastro_Leave);
+            // 
+            // panel11
+            // 
+            this.panel11.BackColor = System.Drawing.SystemColors.Window;
+            this.panel11.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel11.Location = new System.Drawing.Point(961, 767);
+            this.panel11.Name = "panel11";
+            this.panel11.Size = new System.Drawing.Size(477, 49);
+            this.panel11.TabIndex = 18;
+            // 
+            // panel10
+            // 
+            this.panel10.BackColor = System.Drawing.SystemColors.Window;
+            this.panel10.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel10.Location = new System.Drawing.Point(961, 635);
+            this.panel10.Name = "panel10";
+            this.panel10.Size = new System.Drawing.Size(477, 49);
+            this.panel10.TabIndex = 18;
+            // 
+            // panel9
+            // 
+            this.panel9.BackColor = System.Drawing.SystemColors.Window;
+            this.panel9.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel9.Location = new System.Drawing.Point(961, 489);
+            this.panel9.Name = "panel9";
+            this.panel9.Size = new System.Drawing.Size(477, 49);
+            this.panel9.TabIndex = 19;
+            // 
+            // panel8
+            // 
+            this.panel8.BackColor = System.Drawing.SystemColors.Window;
+            this.panel8.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel8.Location = new System.Drawing.Point(88, 767);
+            this.panel8.Name = "panel8";
+            this.panel8.Size = new System.Drawing.Size(477, 49);
+            this.panel8.TabIndex = 18;
+            // 
+            // panel7
+            // 
+            this.panel7.BackColor = System.Drawing.SystemColors.Window;
+            this.panel7.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel7.Location = new System.Drawing.Point(88, 635);
+            this.panel7.Name = "panel7";
+            this.panel7.Size = new System.Drawing.Size(477, 49);
+            this.panel7.TabIndex = 18;
+            // 
+            // panel5
+            // 
+            this.panel5.BackColor = System.Drawing.SystemColors.Window;
+            this.panel5.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel5.Location = new System.Drawing.Point(88, 489);
+            this.panel5.Name = "panel5";
+            this.panel5.Size = new System.Drawing.Size(477, 49);
+            this.panel5.TabIndex = 17;
+            // 
+            // button2
+            // 
+            this.button2.BackColor = System.Drawing.SystemColors.ButtonShadow;
+            this.button2.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.button2.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.button2.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.button2.ForeColor = System.Drawing.Color.White;
+            this.button2.Location = new System.Drawing.Point(1593, 893);
+            this.button2.Name = "button2";
+            this.button2.Size = new System.Drawing.Size(216, 55);
+            this.button2.TabIndex = 16;
+            this.button2.Text = "Cancelar";
+            this.button2.UseVisualStyleBackColor = false;
+            this.button2.Click += new System.EventHandler(this.button2_Click);
+            // 
+            // button1
+            // 
+            this.button1.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.button1.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.button1.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.button1.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.button1.ForeColor = System.Drawing.Color.White;
+            this.button1.Location = new System.Drawing.Point(1300, 893);
+            this.button1.Name = "button1";
+            this.button1.Size = new System.Drawing.Size(266, 55);
+            this.button1.TabIndex = 16;
+            this.button1.Text = "Confirmar";
+            this.button1.UseVisualStyleBackColor = false;
+            this.button1.Click += new System.EventHandler(this.button1_Click);
+            // 
+            // label21
+            // 
+            this.label21.AutoSize = true;
+            this.label21.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label21.Location = new System.Drawing.Point(958, 737);
+            this.label21.Name = "label21";
+            this.label21.Size = new System.Drawing.Size(157, 25);
+            this.label21.TabIndex = 14;
+            this.label21.Text = "Data de Cadastro";
+            // 
+            // label20
+            // 
+            this.label20.AutoSize = true;
+            this.label20.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label20.Location = new System.Drawing.Point(958, 607);
+            this.label20.Name = "label20";
+            this.label20.Size = new System.Drawing.Size(51, 25);
+            this.label20.TabIndex = 13;
+            this.label20.Text = "Área";
+            // 
+            // lblnomecompleto
+            // 
+            this.lblnomecompleto.AutoSize = true;
+            this.lblnomecompleto.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblnomecompleto.Location = new System.Drawing.Point(958, 456);
+            this.lblnomecompleto.Name = "lblnomecompleto";
+            this.lblnomecompleto.Size = new System.Drawing.Size(150, 25);
+            this.lblnomecompleto.TabIndex = 12;
+            this.lblnomecompleto.Text = "Nome Completo";
+            // 
+            // label18
+            // 
+            this.label18.AutoSize = true;
+            this.label18.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label18.Location = new System.Drawing.Point(85, 737);
+            this.label18.Name = "label18";
+            this.label18.Size = new System.Drawing.Size(83, 25);
+            this.label18.TabIndex = 11;
+            this.label18.Text = "Telefone";
+            // 
+            // lblemail
+            // 
+            this.lblemail.AutoSize = true;
+            this.lblemail.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblemail.Location = new System.Drawing.Point(85, 604);
+            this.lblemail.Name = "lblemail";
+            this.lblemail.Size = new System.Drawing.Size(66, 25);
+            this.lblemail.TabIndex = 10;
+            this.lblemail.Text = "E-mail";
+            // 
+            // lblbnomedousuario
+            // 
+            this.lblbnomedousuario.AutoSize = true;
+            this.lblbnomedousuario.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblbnomedousuario.Location = new System.Drawing.Point(85, 456);
+            this.lblbnomedousuario.Name = "lblbnomedousuario";
+            this.lblbnomedousuario.Size = new System.Drawing.Size(160, 25);
+            this.lblbnomedousuario.TabIndex = 9;
+            this.lblbnomedousuario.Text = "Nome do Usuário";
+            // 
+            // label15
+            // 
+            this.label15.Font = new System.Drawing.Font("Nirmala UI", 15F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label15.Location = new System.Drawing.Point(61, 67);
+            this.label15.Name = "label15";
+            this.label15.Size = new System.Drawing.Size(157, 30);
+            this.label15.TabIndex = 2;
+            this.label15.Text = "Meu Perfil";
+            // 
+            // pictureBox6
+            // 
+            this.pictureBox6.Image = global::SistemaLogin.Properties.Resources.do_utilizador__2_;
+            this.pictureBox6.Location = new System.Drawing.Point(25, 67);
+            this.pictureBox6.Name = "pictureBox6";
+            this.pictureBox6.Size = new System.Drawing.Size(30, 30);
+            this.pictureBox6.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureBox6.TabIndex = 1;
+            this.pictureBox6.TabStop = false;
+            // 
+            // lblBoasVindas1
+            // 
+            this.lblBoasVindas1.Font = new System.Drawing.Font("Nirmala UI", 15.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblBoasVindas1.Location = new System.Drawing.Point(301, 233);
+            this.lblBoasVindas1.Name = "lblBoasVindas1";
+            this.lblBoasVindas1.Size = new System.Drawing.Size(298, 38);
+            this.lblBoasVindas1.TabIndex = 0;
+            this.lblBoasVindas1.Text = "seu nome";
+            this.lblBoasVindas1.Click += new System.EventHandler(this.lblBoasVindas1_Click);
+            // 
+            // btnAbrirChamado
+            // 
+            this.btnAbrirChamado.BackColor = System.Drawing.SystemColors.Highlight;
+            this.btnAbrirChamado.CornerRadius = 20;
+            this.btnAbrirChamado.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnAbrirChamado.FlatAppearance.BorderColor = System.Drawing.Color.White;
+            this.btnAbrirChamado.FlatAppearance.BorderSize = 3;
+            this.btnAbrirChamado.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnAbrirChamado.ForeColor = System.Drawing.Color.White;
+            this.btnAbrirChamado.Location = new System.Drawing.Point(1216, 9);
+            this.btnAbrirChamado.Name = "btnAbrirChamado";
+            this.btnAbrirChamado.Size = new System.Drawing.Size(173, 37);
+            this.btnAbrirChamado.TabIndex = 40;
+            this.btnAbrirChamado.Text = "     Abrir Chamado";
+            this.btnAbrirChamado.UseVisualStyleBackColor = false;
+            this.btnAbrirChamado.Click += new System.EventHandler(this.btnAbrirChamado_Click);
+            // 
+            // btnConfiguracoes
+            // 
+            this.btnConfiguracoes.BackColor = System.Drawing.SystemColors.Highlight;
+            this.btnConfiguracoes.CornerRadius = 20;
+            this.btnConfiguracoes.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnConfiguracoes.FlatAppearance.BorderColor = System.Drawing.Color.White;
+            this.btnConfiguracoes.FlatAppearance.BorderSize = 3;
+            this.btnConfiguracoes.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnConfiguracoes.ForeColor = System.Drawing.Color.White;
+            this.btnConfiguracoes.Location = new System.Drawing.Point(1035, 9);
+            this.btnConfiguracoes.Name = "btnConfiguracoes";
+            this.btnConfiguracoes.Size = new System.Drawing.Size(163, 37);
+            this.btnConfiguracoes.TabIndex = 38;
+            this.btnConfiguracoes.Text = "     Configurações";
+            this.btnConfiguracoes.UseVisualStyleBackColor = false;
+            this.btnConfiguracoes.Click += new System.EventHandler(this.btnConfiguracoes_Click);
             // 
             // TelaPrincipal
             // 
@@ -364,8 +1068,13 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1924, 1024);
             this.Controls.Add(this.pnlHeader);
-            this.Controls.Add(this.pnlDashboard);
+            this.Controls.Add(this.pnlPerfil);
             this.Controls.Add(this.pnlAbrirChamado);
+            this.Controls.Add(this.pnlDashboard);
+            this.Controls.Add(this.pnlConfiguracoes);
+            this.Controls.Add(this.pnlTodosChamados);
+            this.Controls.Add(this.pnlRelatorios);
+            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "TelaPrincipal";
             this.Text = "SolveIT";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
@@ -373,7 +1082,19 @@
             this.Click += new System.EventHandler(this.roundedButton1_Click);
             this.pnlDashboard.ResumeLayout(false);
             this.pnlDashboard.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvNovosChamados)).EndInit();
+            this.pnlAbrirChamado.ResumeLayout(false);
+            this.pnlAbrirChamado.PerformLayout();
+            this.panel4.ResumeLayout(false);
+            this.panel4.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.pictureEscolhaArquivo)).EndInit();
+            this.panel6.ResumeLayout(false);
+            this.panel6.PerformLayout();
+            this.panel3.ResumeLayout(false);
+            this.panel3.PerformLayout();
+            this.panel2.ResumeLayout(false);
+            this.panel2.PerformLayout();
             this.pnlHeader.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox4)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).EndInit();
@@ -381,7 +1102,11 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
             this.panel1.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox5)).EndInit();
+            this.pnlPerfil.ResumeLayout(false);
+            this.pnlPerfil.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).EndInit();
             this.ResumeLayout(false);
+            this.PerformLayout();
 
         }
 
@@ -389,6 +1114,47 @@
         private System.Windows.Forms.Panel pnlDashboard;
         private System.Windows.Forms.Label label6;
         private System.Windows.Forms.DataGridView dgvNovosChamados;
+        private System.Windows.Forms.Panel pnlAbrirChamado;
+        private System.Windows.Forms.Panel pnlHeader;
+        private System.Windows.Forms.Label lblBoasVindas;
+        private System.Windows.Forms.PictureBox pictureBox4;
+        private System.Windows.Forms.PictureBox pictureBox3;
+        private RoundedButton btnAbrirChamado;
+        private System.Windows.Forms.PictureBox pictureBox2;
+        private RoundedButton btnConfiguracoes;
+        private System.Windows.Forms.Label label5;
+        private System.Windows.Forms.Label label4;
+        private System.Windows.Forms.Label label3;
+        private System.Windows.Forms.Label label2;
+        private System.Windows.Forms.PictureBox pictureBox1;
+        private System.Windows.Forms.Panel panel1;
+        private System.Windows.Forms.PictureBox pictureBox5;
+        private System.Windows.Forms.Label label1;
+        private System.Windows.Forms.Label label7;
+        private System.Windows.Forms.TextBox txtTituloChamado;
+        private System.Windows.Forms.Label label8;
+        private System.Windows.Forms.Panel panel2;
+        private System.Windows.Forms.Label label9;
+        private System.Windows.Forms.Panel panel3;
+        private System.Windows.Forms.TextBox txtSolicitanteChamado;
+        private System.Windows.Forms.Label label10;
+        private System.Windows.Forms.Label label11;
+        private System.Windows.Forms.Panel panel6;
+        private System.Windows.Forms.TextBox txtEmailContato;
+        private System.Windows.Forms.ComboBox cmbCategoriaChamado;
+        private System.Windows.Forms.ComboBox cmbPrioridadeChamado;
+        private System.Windows.Forms.Label label12;
+        private System.Windows.Forms.TextBox txtDescricaoChamado;
+        private System.Windows.Forms.PictureBox pictureEscolhaArquivo;
+        private System.Windows.Forms.Panel panel4;
+        private System.Windows.Forms.TextBox textBox4;
+        private System.Windows.Forms.Button butaocancelar;
+        private System.Windows.Forms.Button btnConfirmarChamado;
+        private System.Windows.Forms.Panel pnlRelatorios;
+        private System.Windows.Forms.Panel pnlTodosChamados;
+        private System.Windows.Forms.Panel pnlConfiguracoes;
+        private System.Windows.Forms.OpenFileDialog openFileDialog1;
+        private System.Windows.Forms.Label lblarquivo;
         private System.Windows.Forms.DataGridViewTextBoxColumn colId;
         private System.Windows.Forms.DataGridViewTextBoxColumn Coltitulo;
         private System.Windows.Forms.DataGridViewTextBoxColumn colprioridade;
@@ -398,20 +1164,32 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn colempresa;
         private System.Windows.Forms.DataGridViewTextBoxColumn colsolicitante;
         private System.Windows.Forms.DataGridViewTextBoxColumn colatribuicao;
-        private System.Windows.Forms.Panel pnlAbrirChamado;
-        private System.Windows.Forms.Panel pnlHeader;
-        private System.Windows.Forms.Label lblBoasVindas;
-        private System.Windows.Forms.PictureBox pictureBox4;
-        private System.Windows.Forms.PictureBox pictureBox3;
-        private RoundedButton btnAbrirChamado;
-        private System.Windows.Forms.PictureBox pictureBox2;
-        private RoundedButton roundedButton1;
-        private System.Windows.Forms.Label label5;
-        private System.Windows.Forms.Label label4;
-        private System.Windows.Forms.Label label3;
-        private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.PictureBox pictureBox1;
-        private System.Windows.Forms.Panel panel1;
-        private System.Windows.Forms.PictureBox pictureBox5;
+        private System.Windows.Forms.Label label13;
+        private System.Windows.Forms.DataGridView dataGridView1;
+        private System.Windows.Forms.Label label14;
+        private System.Windows.Forms.Panel pnlPerfil;
+        private System.Windows.Forms.Label lblBoasVindas1;
+        private System.Windows.Forms.PictureBox pictureBox6;
+        private System.Windows.Forms.Label label15;
+        private System.Windows.Forms.Label label21;
+        private System.Windows.Forms.Label label20;
+        private System.Windows.Forms.Label lblnomecompleto;
+        private System.Windows.Forms.Label label18;
+        private System.Windows.Forms.Label lblemail;
+        private System.Windows.Forms.Label lblbnomedousuario;
+        private System.Windows.Forms.TextBox txtPerfilDataCadastro;
+        private System.Windows.Forms.TextBox txtPerfilArea;
+        private System.Windows.Forms.TextBox txtPerfilNomeCompleto;
+        private System.Windows.Forms.TextBox txtPerfilTelefone;
+        private System.Windows.Forms.TextBox txtPerfilEmail;
+        private System.Windows.Forms.TextBox txtPerfilNomeUsuario;
+        private System.Windows.Forms.Button button2;
+        private System.Windows.Forms.Button button1;
+        private System.Windows.Forms.Panel panel11;
+        private System.Windows.Forms.Panel panel10;
+        private System.Windows.Forms.Panel panel9;
+        private System.Windows.Forms.Panel panel8;
+        private System.Windows.Forms.Panel panel7;
+        private System.Windows.Forms.Panel panel5;
     }
 }

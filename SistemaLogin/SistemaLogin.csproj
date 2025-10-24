@@ -138,12 +138,16 @@
     <None Include="Resources\sino.png" />
     <None Include="Resources\engrenagem.png" />
     <None Include="Resources\engrenagem %281%29.png" />
+    <None Include="Resources\do-utilizador.png" />
+    <None Include="Resources\do-utilizador %282%29.png" />
     <Content Include="Resources\escondido.png" />
     <None Include="Resources\escondido1.png" />
     <None Include="Resources\logo trasnparente.jpg" />
     <None Include="Resources\logo azul fundo.jpg" />
     <None Include="Resources\mais.png" />
     <None Include="Resources\mais %28button%29.png" />
+    <None Include="Resources\mais %281%29.png" />
+    <None Include="Resources\mais %282%29.png" />
     <Content Include="Resources\olho.png" />
     <None Include="Resources\olho1.png" />
   </ItemGroup>

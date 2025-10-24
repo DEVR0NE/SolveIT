@@ -3,14 +3,18 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Security.Cryptography;
 using System.Text;
+using System.Windows.Forms;
 
 namespace SistemaLogin.Data
 {
-    // Esta classe é o nosso "crachá" para carregar os dados do usuário logado
+    // Classe atualizada para incluir Email e Telefone
     public class UsuarioLogado
     {
         public string Nome { get; set; }
         public string Role { get; set; }
+        public string NomeEmpresa { get; set; }
+        public string Email { get; set; }
+        public string Telefone { get; set; }
     }
 
     internal class Database
@@ -31,7 +35,6 @@ namespace SistemaLogin.Data
             {
                 byte[] bytes = Encoding.UTF8.GetBytes(senha);
                 byte[] hash = sha256.ComputeHash(bytes);
-
                 StringBuilder builder = new StringBuilder();
                 for (int i = 0; i < hash.Length; i++)
                 {
@@ -41,7 +44,7 @@ namespace SistemaLogin.Data
             }
         }
 
-        // 3. Cria a tabela de usuários se ainda não existir
+        // 3. Cria a tabela de usuários (ATUALIZADO com Telefone)
         public static void CriarTabelaUsuarios()
         {
             using (var conexao = GetConnection())
@@ -56,25 +59,34 @@ namespace SistemaLogin.Data
                         Senha NVARCHAR(256) NOT NULL,
                         NomeEmpresa NVARCHAR(100),
                         TamanhoEmpresa NVARCHAR(50),
-                        Role NVARCHAR(50) NOT NULL DEFAULT 'Usuario'
+                        Role NVARCHAR(50) NOT NULL DEFAULT 'Usuario',
+                        Telefone NVARCHAR(20) NULL  -- <-- NOVA COLUNA ADICIONADA
                     );";
-                using (var comando = new SqlCommand(sql, conexao))
+                // Comando para adicionar a coluna caso a tabela já exista (executa apenas uma vez)
+                string sqlAlter = @"
+                    IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'Telefone')
+                    ALTER TABLE Usuarios ADD Telefone NVARCHAR(20) NULL;";
+
+                using (var comandoCreate = new SqlCommand(sql, conexao))
                 {
-                    comando.ExecuteNonQuery();
+                    comandoCreate.ExecuteNonQuery();
+                }
+                using (var comandoAlter = new SqlCommand(sqlAlter, conexao))
+                {
+                    comandoAlter.ExecuteNonQuery();
                 }
             }
         }
 
         // 4. Cadastra um novo usuário
-        public static void RegistrarUsuario(string nome, string email, string senha, string nomeEmpresa, string tamanhoEmpresa)
+        public static int RegistrarUsuario(string nome, string email, string senha, string nomeEmpresa, string tamanhoEmpresa)
         {
-            CriarTabelaUsuarios();
-
+            CriarTabelaUsuarios(); // Garante que a coluna Telefone exista
             using (var conexao = GetConnection())
             {
                 conexao.Open();
                 string senhaHash = GerarHashSHA256(senha);
-
+                // O INSERT não precisa mudar, pois Telefone permite NULL
                 string sql = "INSERT INTO Usuarios (Nome, Email, Senha, NomeEmpresa, TamanhoEmpresa, Role) VALUES (@Nome, @Email, @Senha, @NomeEmpresa, @TamanhoEmpresa, @Role)";
 
                 using (var comando = new SqlCommand(sql, conexao))
@@ -85,19 +97,19 @@ namespace SistemaLogin.Data
                     comando.Parameters.AddWithValue("@NomeEmpresa", nomeEmpresa);
                     comando.Parameters.AddWithValue("@TamanhoEmpresa", tamanhoEmpresa);
                     comando.Parameters.AddWithValue("@Role", "Usuario");
-
-                    comando.ExecuteNonQuery();
+                    return comando.ExecuteNonQuery();
                 }
             }
         }
 
-        // 5. Valida login 
+        // 5. Valida login (ATUALIZADO para incluir Email e Telefone)
         public static UsuarioLogado ValidarLogin(string email, string senha)
         {
             using (var conexao = GetConnection())
             {
                 conexao.Open();
-                string sql = "SELECT Senha, Nome, Role FROM Usuarios WHERE Email = @Email";
+                // Busca também Email e Telefone
+                string sql = "SELECT Senha, Nome, Role, NomeEmpresa, Email, Telefone FROM Usuarios WHERE Email = @Email";
                 using (var comando = new SqlCommand(sql, conexao))
                 {
                     comando.Parameters.AddWithValue("@Email", email);
@@ -108,11 +120,21 @@ namespace SistemaLogin.Data
                             string senhaHashNoBanco = reader["Senha"].ToString();
                             string nomeDoUsuario = reader["Nome"].ToString();
                             string roleDoUsuario = reader["Role"].ToString();
+                            string nomeEmpresaDoUsuario = reader["NomeEmpresa"] == DBNull.Value ? "" : reader["NomeEmpresa"].ToString();
+                            string emailDoUsuario = reader["Email"].ToString();
+                            string telefoneDoUsuario = reader["Telefone"] == DBNull.Value ? "" : reader["Telefone"].ToString(); // Trata se o telefone for NULL
                             string senhaDigitadaHash = GerarHashSHA256(senha);
-
                             if (senhaHashNoBanco == senhaDigitadaHash)
                             {
-                                return new UsuarioLogado { Nome = nomeDoUsuario, Role = roleDoUsuario };
+                                // Retorna o objeto completo
+                                return new UsuarioLogado
+                                {
+                                    Nome = nomeDoUsuario,
+                                    Role = roleDoUsuario,
+                                    NomeEmpresa = nomeEmpresaDoUsuario,
+                                    Email = emailDoUsuario,
+                                    Telefone = telefoneDoUsuario
+                                };
                             }
                         }
                     }
@@ -121,55 +143,80 @@ namespace SistemaLogin.Data
             return null;
         }
 
-        // --- NOVO MÉTODO ADICIONADO ---
-        // 6. Cria a tabela de chamados se ainda não existir
-        public static void CriarTabelaChamados()
+        // --- NOVO MÉTODO PARA ATUALIZAR O PERFIL ---
+        public static void AtualizarPerfilUsuario(string emailAtual, string novoNome, string novoTelefone)
         {
             using (var conexao = GetConnection())
             {
                 conexao.Open();
-                string sql = @"
-                    IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Chamados' AND xtype='U')
-                    CREATE TABLE Chamados (
-                        Id INT IDENTITY(1,1) PRIMARY KEY,
-                        Titulo NVARCHAR(200) NOT NULL,
-                        Descricao NVARCHAR(MAX) NOT NULL,
-                        Prioridade NVARCHAR(50),
-                        Categoria NVARCHAR(100),
-                        Status NVARCHAR(50),
-                        DataCriacao DATETIME NOT NULL,
-                        NomeEmpresa NVARCHAR(100),
-                        Solicitante NVARCHAR(100),
-                        AtribuidoA NVARCHAR(100)
-                    );";
+                string sql = "UPDATE Usuarios SET Nome = @NovoNome, Telefone = @NovoTelefone WHERE Email = @EmailAtual";
+
                 using (var comando = new SqlCommand(sql, conexao))
                 {
+                    comando.Parameters.AddWithValue("@NovoNome", novoNome);
+                    // Se o telefone vier vazio, salva NULL no banco
+                    if (string.IsNullOrWhiteSpace(novoTelefone))
+                    {
+                        comando.Parameters.AddWithValue("@NovoTelefone", DBNull.Value);
+                    }
+                    else
+                    {
+                        comando.Parameters.AddWithValue("@NovoTelefone", novoTelefone);
+                    }
+                    comando.Parameters.AddWithValue("@EmailAtual", emailAtual);
+
                     comando.ExecuteNonQuery();
                 }
             }
         }
-        // --- NOVO MÉTODO PARA BUSCAR OS CHAMADOS ---
+
+        // 6. Cria a tabela de chamados
+        public static void CriarTabelaChamados()
+        {
+            // ... (seu código de criar tabela de chamados)
+        }
+
+        // 7. Salva um novo chamado
+        public static void AbrirChamado(string titulo, string solicitante, string prioridade, string categoria, string emailContato, string descricao, string nomeEmpresa)
+        {
+            // ... (seu código de abrir chamado)
+        }
+
+        // 8. Busca os chamados
         public static DataTable BuscarChamados()
         {
+            // ... (seu código de buscar chamados)
             // Garante que a tabela exista antes de tentar buscar dados
             CriarTabelaChamados();
 
-            // O DataTable é como uma tabela do Excel na memória, perfeito para o DataGridView
+            // Cria a tabela que vamos preencher e retornar
             DataTable dataTable = new DataTable();
 
-            using (var conexao = GetConnection())
+            try // Adicionado Try/Catch para lidar com possíveis erros de conexão
             {
-                // Comando SQL para selecionar as colunas que queremos mostrar.
-                // ORDER BY Id DESC mostra os chamados mais recentes primeiro.
-                string sql = "SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA FROM Chamados ORDER BY Id DESC";
-
-                // O SqlDataAdapter é a ferramenta ideal para buscar dados e preencher uma tabela
-                using (var adapter = new SqlDataAdapter(sql, conexao))
+                using (var conexao = GetConnection())
                 {
-                    // O método Fill executa a consulta e joga os resultados no nosso DataTable
-                    adapter.Fill(dataTable);
+                    // O comando SQL para buscar os dados
+                    string sql = "SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA FROM Chamados ORDER BY Id DESC";
+
+                    // O SqlDataAdapter busca os dados e preenche a tabela
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        // Abre a conexão implicitamente e preenche o dataTable
+                        adapter.Fill(dataTable);
+                    }
+                    // A conexão é fechada automaticamente pelo 'using'
                 }
             }
+            catch (Exception ex)
+            {
+                // Se der erro, mostra uma mensagem, mas ainda retorna a tabela vazia
+                MessageBox.Show("Erro ao buscar chamados no banco de dados: " + ex.Message, "Erro de Banco de Dados", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+
+            // --- GARANTIA DE RETORNO ---
+            // Esta linha está FORA do try/using, garantindo que SEMPRE será executada.
+            // O método devolverá a tabela preenchida (se tudo deu certo) ou vazia (se deu erro).
             return dataTable;
         }
     }
