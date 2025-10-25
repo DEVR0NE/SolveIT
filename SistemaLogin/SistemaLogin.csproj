@@ -140,6 +140,7 @@
     <None Include="Resources\engrenagem %281%29.png" />
     <None Include="Resources\do-utilizador.png" />
     <None Include="Resources\do-utilizador %282%29.png" />
+    <None Include="Resources\DesignRisco.png" />
     <Content Include="Resources\escondido.png" />
     <None Include="Resources\escondido1.png" />
     <None Include="Resources\logo trasnparente.jpg" />
