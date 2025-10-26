@@ -363,7 +363,6 @@ namespace SistemaLogin
             // Verifica se o usuário está fechando pelo botão "X"
             if (e.CloseReason == CloseReason.UserClosing)
             {
-                // Mostra o mesmo balão de pergunta
                 DialogResult resultado = MessageBox.Show(
                     "Você tem certeza que deseja sair?",
                     "Confirmar saída",
@@ -373,14 +372,8 @@ namespace SistemaLogin
 
                 if (resultado == DialogResult.Yes)
                 {
-                    // Se o usuário disse "Sim", limpa o token salvo (se houver)
-                    Database.LimparToken(this.usuarioLogado.Email);
-                    Settings.Default.RememberMe = false;
-                    Settings.Default.RememberedEmail = "";
-                    Settings.Default.RememberedToken = "";
-                    Settings.Default.Save();
-
-                    // E fecha a aplicação inteira
+                    // Se o usuário disse "Sim", APENAS fecha a aplicação.
+                    // NÃO limpamos o token.
                     Application.Exit();
                 }
                 else
@@ -389,6 +382,8 @@ namespace SistemaLogin
                     e.Cancel = true;
                 }
             }
+            // (Se a tela for fechada por outro motivo, como o 'this.Close()' do Logout,
+            // o Application.Exit() não é chamado, o que é o comportamento correto)
         }
     }
 }
