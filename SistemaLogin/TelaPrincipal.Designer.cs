@@ -71,9 +71,7 @@
             this.lblBoasVindas = new System.Windows.Forms.Label();
             this.pictureBox4 = new System.Windows.Forms.PictureBox();
             this.pictureBox3 = new System.Windows.Forms.PictureBox();
-            this.btnAbrirChamado = new RoundedButton();
             this.pictureBox2 = new System.Windows.Forms.PictureBox();
-            this.btnConfiguracoes = new RoundedButton();
             this.label5 = new System.Windows.Forms.Label();
             this.label4 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
@@ -110,6 +108,9 @@
             this.pictureBox6 = new System.Windows.Forms.PictureBox();
             this.lblBoasVindas1 = new System.Windows.Forms.Label();
             this.pictureBox7 = new System.Windows.Forms.PictureBox();
+            this.btnAbrirChamado = new RoundedButton();
+            this.btnConfiguracoes = new RoundedButton();
+            this.btnLogout = new System.Windows.Forms.Button();
             this.pnlDashboard.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvNovosChamados)).BeginInit();
@@ -124,7 +125,6 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
-            this.panel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox5)).BeginInit();
             this.pnlPerfil.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).BeginInit();
@@ -575,6 +575,7 @@
             // pnlHeader
             // 
             this.pnlHeader.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.pnlHeader.Controls.Add(this.pictureBox5);
             this.pnlHeader.Controls.Add(this.lblBoasVindas);
             this.pnlHeader.Controls.Add(this.pictureBox4);
             this.pnlHeader.Controls.Add(this.pictureBox3);
@@ -629,23 +630,6 @@
             this.pictureBox3.TabStop = false;
             this.pictureBox3.Click += new System.EventHandler(this.pictureBox3_Click);
             // 
-            // btnAbrirChamado
-            // 
-            this.btnAbrirChamado.BackColor = System.Drawing.SystemColors.Highlight;
-            this.btnAbrirChamado.CornerRadius = 20;
-            this.btnAbrirChamado.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnAbrirChamado.FlatAppearance.BorderColor = System.Drawing.Color.White;
-            this.btnAbrirChamado.FlatAppearance.BorderSize = 3;
-            this.btnAbrirChamado.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnAbrirChamado.ForeColor = System.Drawing.Color.White;
-            this.btnAbrirChamado.Location = new System.Drawing.Point(1216, 9);
-            this.btnAbrirChamado.Name = "btnAbrirChamado";
-            this.btnAbrirChamado.Size = new System.Drawing.Size(173, 37);
-            this.btnAbrirChamado.TabIndex = 40;
-            this.btnAbrirChamado.Text = "     Abrir Chamado";
-            this.btnAbrirChamado.UseVisualStyleBackColor = false;
-            this.btnAbrirChamado.Click += new System.EventHandler(this.btnAbrirChamado_Click);
-            // 
             // pictureBox2
             // 
             this.pictureBox2.BackColor = System.Drawing.SystemColors.MenuHighlight;
@@ -658,23 +642,6 @@
             this.pictureBox2.TabIndex = 39;
             this.pictureBox2.TabStop = false;
             this.pictureBox2.Click += new System.EventHandler(this.pictureBox2_Click);
-            // 
-            // btnConfiguracoes
-            // 
-            this.btnConfiguracoes.BackColor = System.Drawing.SystemColors.Highlight;
-            this.btnConfiguracoes.CornerRadius = 20;
-            this.btnConfiguracoes.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnConfiguracoes.FlatAppearance.BorderColor = System.Drawing.Color.White;
-            this.btnConfiguracoes.FlatAppearance.BorderSize = 3;
-            this.btnConfiguracoes.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnConfiguracoes.ForeColor = System.Drawing.Color.White;
-            this.btnConfiguracoes.Location = new System.Drawing.Point(1035, 9);
-            this.btnConfiguracoes.Name = "btnConfiguracoes";
-            this.btnConfiguracoes.Size = new System.Drawing.Size(163, 37);
-            this.btnConfiguracoes.TabIndex = 38;
-            this.btnConfiguracoes.Text = "     Configurações";
-            this.btnConfiguracoes.UseVisualStyleBackColor = false;
-            this.btnConfiguracoes.Click += new System.EventHandler(this.btnConfiguracoes_Click);
             // 
             // label5
             // 
@@ -740,7 +707,6 @@
             // panel1
             // 
             this.panel1.BackColor = System.Drawing.SystemColors.MenuHighlight;
-            this.panel1.Controls.Add(this.pictureBox5);
             this.panel1.Location = new System.Drawing.Point(0, 0);
             this.panel1.Name = "panel1";
             this.panel1.Size = new System.Drawing.Size(1924, 52);
@@ -792,6 +758,7 @@
             // pnlPerfil
             // 
             this.pnlPerfil.BackColor = System.Drawing.SystemColors.HighlightText;
+            this.pnlPerfil.Controls.Add(this.btnLogout);
             this.pnlPerfil.Controls.Add(this.txtPerfilTelefone);
             this.pnlPerfil.Controls.Add(this.txtPerfilEmail);
             this.pnlPerfil.Controls.Add(this.txtPerfilNomeUsuario);
@@ -1079,6 +1046,55 @@
             this.pictureBox7.TabIndex = 20;
             this.pictureBox7.TabStop = false;
             // 
+            // btnAbrirChamado
+            // 
+            this.btnAbrirChamado.BackColor = System.Drawing.SystemColors.Highlight;
+            this.btnAbrirChamado.CornerRadius = 20;
+            this.btnAbrirChamado.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnAbrirChamado.FlatAppearance.BorderColor = System.Drawing.Color.White;
+            this.btnAbrirChamado.FlatAppearance.BorderSize = 3;
+            this.btnAbrirChamado.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnAbrirChamado.ForeColor = System.Drawing.Color.White;
+            this.btnAbrirChamado.Location = new System.Drawing.Point(1216, 9);
+            this.btnAbrirChamado.Name = "btnAbrirChamado";
+            this.btnAbrirChamado.Size = new System.Drawing.Size(173, 37);
+            this.btnAbrirChamado.TabIndex = 40;
+            this.btnAbrirChamado.Text = "     Abrir Chamado";
+            this.btnAbrirChamado.UseVisualStyleBackColor = false;
+            this.btnAbrirChamado.Click += new System.EventHandler(this.btnAbrirChamado_Click);
+            // 
+            // btnConfiguracoes
+            // 
+            this.btnConfiguracoes.BackColor = System.Drawing.SystemColors.Highlight;
+            this.btnConfiguracoes.CornerRadius = 20;
+            this.btnConfiguracoes.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnConfiguracoes.FlatAppearance.BorderColor = System.Drawing.Color.White;
+            this.btnConfiguracoes.FlatAppearance.BorderSize = 3;
+            this.btnConfiguracoes.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnConfiguracoes.ForeColor = System.Drawing.Color.White;
+            this.btnConfiguracoes.Location = new System.Drawing.Point(1037, 9);
+            this.btnConfiguracoes.Name = "btnConfiguracoes";
+            this.btnConfiguracoes.Size = new System.Drawing.Size(159, 37);
+            this.btnConfiguracoes.TabIndex = 46;
+            this.btnConfiguracoes.Text = "     Configurações";
+            this.btnConfiguracoes.UseVisualStyleBackColor = false;
+            this.btnConfiguracoes.Click += new System.EventHandler(this.btnConfiguracoes_Click);
+            // 
+            // btnLogout
+            // 
+            this.btnLogout.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(192)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
+            this.btnLogout.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnLogout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLogout.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnLogout.ForeColor = System.Drawing.Color.White;
+            this.btnLogout.Location = new System.Drawing.Point(88, 893);
+            this.btnLogout.Name = "btnLogout";
+            this.btnLogout.Size = new System.Drawing.Size(216, 55);
+            this.btnLogout.TabIndex = 21;
+            this.btnLogout.Text = "Logout";
+            this.btnLogout.UseVisualStyleBackColor = false;
+            this.btnLogout.Click += new System.EventHandler(this.btnLogout_Click);
+            // 
             // TelaPrincipal
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -1086,8 +1102,8 @@
             this.ClientSize = new System.Drawing.Size(1924, 1024);
             this.Controls.Add(this.pnlHeader);
             this.Controls.Add(this.pnlPerfil);
-            this.Controls.Add(this.pnlAbrirChamado);
             this.Controls.Add(this.pnlDashboard);
+            this.Controls.Add(this.pnlAbrirChamado);
             this.Controls.Add(this.pnlConfiguracoes);
             this.Controls.Add(this.pnlTodosChamados);
             this.Controls.Add(this.pnlRelatorios);
@@ -1095,6 +1111,7 @@
             this.Name = "TelaPrincipal";
             this.Text = "SolveIT";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
+            this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.TelaPrincipal_FormClosing);
             this.Load += new System.EventHandler(this.TelaPrincipal_Load);
             this.Click += new System.EventHandler(this.roundedButton1_Click);
             this.pnlDashboard.ResumeLayout(false);
@@ -1117,7 +1134,6 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
-            this.panel1.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox5)).EndInit();
             this.pnlPerfil.ResumeLayout(false);
             this.pnlPerfil.PerformLayout();
@@ -1139,7 +1155,6 @@
         private System.Windows.Forms.PictureBox pictureBox3;
         private RoundedButton btnAbrirChamado;
         private System.Windows.Forms.PictureBox pictureBox2;
-        private RoundedButton btnConfiguracoes;
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Label label3;
@@ -1210,5 +1225,7 @@
         private System.Windows.Forms.Panel panel7;
         private System.Windows.Forms.Panel panel5;
         private System.Windows.Forms.PictureBox pictureBox7;
+        private RoundedButton btnConfiguracoes;
+        private System.Windows.Forms.Button btnLogout;
     }
 }

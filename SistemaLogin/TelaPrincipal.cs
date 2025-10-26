@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using SistemaLogin.Data;
+using SistemaLogin.Properties; // Para acessar as Configurações (Settings)
 
 namespace SistemaLogin
 {
@@ -44,11 +45,10 @@ namespace SistemaLogin
             dgvNovosChamados.AutoGenerateColumns = false;
 
             // 3. Personalização com base no usuário logado
-            lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome;
+            lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0]; // Pega só o primeiro nome
             if (this.usuarioLogado.Role == "Usuario")
             {
                 if (btnConfiguracoes != null) { btnConfiguracoes.Visible = false; }
-                // Adicione aqui outros botões para esconder
             }
 
             // 4. Define view inicial e carrega dados
@@ -68,7 +68,7 @@ namespace SistemaLogin
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erro ao carregar chamados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Erro ao carregar os chamados do banco de dados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -132,22 +132,43 @@ namespace SistemaLogin
             MostrarPainel(pnlPerfil);
             PreencherCamposPerfil(); // Preenche os dados ao abrir a view
         }
+
+        // Botão de Logout (adicionado)
+        private void btnLogout_Click(object sender, EventArgs e)
+        {
+            DialogResult resultado = MessageBox.Show(
+        "Você tem certeza que deseja sair da sua conta?",
+        "Confirmar Logout",
+        MessageBoxButtons.YesNo,
+        MessageBoxIcon.Question
+    );
+
+            if (resultado == DialogResult.Yes)
+            {
+                // Limpa o token do banco
+                Database.LimparToken(this.usuarioLogado.Email);
+
+                // Limpa o token do PC
+                Settings.Default.RememberMe = false;
+                Settings.Default.RememberedEmail = "";
+                Settings.Default.RememberedToken = "";
+                Settings.Default.Save();
+
+                // Reinicia a aplicação. Isso fecha tudo e roda o Program.cs do zero.
+                Application.Restart();
+            }
+        }
         #endregion
 
         #region Lógica da Tela Abrir Chamado
-
         private void SetupAbrirChamadoPlaceholders()
         {
-            // (Assumindo os nomes dos seus controles)
-            // Lembre-se de conectar os eventos Enter/Leave no Design!
-
-            // Título
+            // (Você precisa conectar os eventos Enter/Leave no Design para cada um)
+            // Exemplo:
             // txtTituloChamado.Text = PlaceholderTitulo;
             // txtTituloChamado.ForeColor = Color.Gray;
             // txtTituloChamado.Enter += TxtTituloChamado_Enter;
             // txtTituloChamado.Leave += TxtTituloChamado_Leave;
-
-            // ... (etc. para os outros campos)
         }
 
         // ... (Eventos Enter/Leave da Tela Abrir Chamado) ...
@@ -193,6 +214,20 @@ namespace SistemaLogin
             txtEmailContato.Text = "";
             txtDescricaoChamado.Text = "";
         }
+
+        private void butaocancelar_Click(object sender, EventArgs e) // Botão Cancelar do Abrir Chamado
+        {
+            LimparCamposAbrirChamado();
+            MostrarPainel(pnlDashboard); // Volta para a Home
+        }
+
+        private void pictureEscolhaArquivo_Click(object sender, EventArgs e)
+        {
+            if (openFileDialog1.ShowDialog() == DialogResult.OK)
+            {
+                textBox4.Text = openFileDialog1.FileName;
+            }
+        }
         #endregion
 
         #region Lógica da Tela Meu Perfil
@@ -217,10 +252,11 @@ namespace SistemaLogin
             PreencherCamposPerfil();
         }
 
+        // Preenche os campos com os dados atuais do usuário
         private void PreencherCamposPerfil()
         {
             lblBoasVindas1.Text = this.usuarioLogado.Nome; // Label principal do perfil
-            txtPerfilNomeUsuario.Text = this.usuarioLogado.Nome;
+            txtPerfilNomeUsuario.Text = this.usuarioLogado.Nome.Split(' ')[0]; // Pega só o primeiro nome
             txtPerfilNomeCompleto.Text = this.usuarioLogado.Nome;
             txtPerfilEmail.Text = this.usuarioLogado.Email;
             txtPerfilTelefone.Text = this.usuarioLogado.Telefone;
@@ -254,11 +290,12 @@ namespace SistemaLogin
         // --- Botão Confirmar (Salvar) ---
         private void btnPerfilConfirmar_Click(object sender, EventArgs e)
         {
-            string novoNome = txtPerfilNomeUsuario.Text;
+            // Pega os dados dos campos "Nome Completo" e "Telefone"
+            string novoNome = txtPerfilNomeCompleto.Text;
             string novoTelefone = txtPerfilTelefone.Text;
 
             // Remove placeholders antes de salvar
-            if (novoNome == PlaceholderPerfilNomeUsuario) novoNome = this.usuarioLogado.Nome;
+            if (novoNome == PlaceholderPerfilNomeCompleto) novoNome = this.usuarioLogado.Nome;
             if (novoTelefone == PlaceholderPerfilTelefone) novoTelefone = "";
 
             try
@@ -268,9 +305,10 @@ namespace SistemaLogin
                 // Atualiza os dados em memória
                 this.usuarioLogado.Nome = novoNome;
                 this.usuarioLogado.Telefone = novoTelefone;
-                lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome;
+                lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0]; // Atualiza o "Olá, Rone"
 
                 MessageBox.Show("Perfil atualizado com sucesso!", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                PreencherCamposPerfil(); // Atualiza os campos do perfil
             }
             catch (Exception ex)
             {
@@ -286,6 +324,7 @@ namespace SistemaLogin
         #endregion
 
         #region Eventos Vazios (mantidos para compatibilidade)
+        // Todos os outros métodos de evento que o seu Designer precisa
         private void TelaPrincipal_Load(object sender, EventArgs e) { }
         private void roundedButton1_Click(object sender, EventArgs e) { }
         private void pnlAbrirChamado_Paint(object sender, PaintEventArgs e) { }
@@ -312,13 +351,44 @@ namespace SistemaLogin
         private void pictureBox3_Click(object sender, EventArgs e) { }
         private void dgvNovosChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
         private void openFileDialog1_FileOk(object sender, CancelEventArgs e) { }
-        private void pictureEscolhaArquivo_Click(object sender, EventArgs e) { }
-        private void butaocancelar_Click(object sender, EventArgs e) { }
         private void label13_Click(object sender, EventArgs e) { }
         private void lblBoasVindas_Click(object sender, EventArgs e) { }
         private void pnlPerfil_Paint(object sender, PaintEventArgs e) { }
         private void lblBoasVindas1_Click(object sender, EventArgs e) { }
-        
+
         #endregion
+
+        private void TelaPrincipal_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            // Verifica se o usuário está fechando pelo botão "X"
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                // Mostra o mesmo balão de pergunta
+                DialogResult resultado = MessageBox.Show(
+                    "Você tem certeza que deseja sair?",
+                    "Confirmar saída",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question
+                );
+
+                if (resultado == DialogResult.Yes)
+                {
+                    // Se o usuário disse "Sim", limpa o token salvo (se houver)
+                    Database.LimparToken(this.usuarioLogado.Email);
+                    Settings.Default.RememberMe = false;
+                    Settings.Default.RememberedEmail = "";
+                    Settings.Default.RememberedToken = "";
+                    Settings.Default.Save();
+
+                    // E fecha a aplicação inteira
+                    Application.Exit();
+                }
+                else
+                {
+                    // Se o usuário disse "Não", cancela o fechamento
+                    e.Cancel = true;
+                }
+            }
+        }
     }
 }

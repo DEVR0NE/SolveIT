@@ -1,4 +1,5 @@
 ﻿using SistemaLogin.Data;
+using SistemaLogin.Properties; // IMPORTANTE: Para acessar as Configurações (Settings)
 using System;
 using System.Drawing;
 using System.Security.Policy;
@@ -9,6 +10,10 @@ namespace SistemaLogin
 {
     public partial class TelaLogin : Form
     {
+        // --- PROPRIEDADE NOVA ("RESPOSTA" PARA O PROGRAM.CS) ---
+        // Vamos guardar o "crachá" do usuário aqui quando o login for sucesso
+        public UsuarioLogado UsuarioLogadoComSucesso { get; private set; }
+
         public TelaLogin()
         {
             InitializeComponent();
@@ -23,7 +28,7 @@ namespace SistemaLogin
 
             textBox2.Text = "Senha";
             textBox2.ForeColor = Color.Gray;
-            textBox2.UseSystemPasswordChar = false; // Começa visível para o placeholder
+            textBox2.UseSystemPasswordChar = false;
             textBox2.Enter += textBox2_Enter;
             textBox2.Leave += textBox2_Leave;
 
@@ -41,11 +46,10 @@ namespace SistemaLogin
         private void textBox2_Enter(object sender, EventArgs e) { if (textBox2.Text == "Senha") { textBox2.Text = ""; textBox2.ForeColor = Color.Black; textBox2.UseSystemPasswordChar = true; } }
         private void textBox2_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(textBox2.Text)) { textBox2.Text = "Senha"; textBox2.ForeColor = Color.Gray; textBox2.UseSystemPasswordChar = false; } }
         private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e) { this.Hide(); new SistemaRegistro().Show(); }
-        private void TelaLogin_FormClosing(object sender, FormClosingEventArgs e) { DialogResult resultado = MessageBox.Show("Você tem certeza que deseja sair?", "Confirmar saída", MessageBoxButtons.YesNo, MessageBoxIcon.Question); if (resultado == DialogResult.No) { e.Cancel = true; } }
         private void versenha_Click(object sender, EventArgs e) { if (textBox2.UseSystemPasswordChar) { textBox2.UseSystemPasswordChar = false; versenha.Image = Properties.Resources.olho; } else { textBox2.UseSystemPasswordChar = true; versenha.Image = Properties.Resources.escondido; } }
         #endregion
 
-        // --- MÉTODO 'ENTRAR' ATUALIZADO PARA USAR O 'CRACHÁ' DO USUÁRIO ---
+        // --- MÉTODO 'ENTRAR' ATUALIZADO ---
         private void bttEntrar_Click(object sender, EventArgs e)
         {
             string email = textBox1.Text.Trim();
@@ -59,19 +63,38 @@ namespace SistemaLogin
 
             try
             {
-                // Valida o login e recebe o "crachá" (objeto UsuarioLogado) de volta
                 UsuarioLogado usuario = Database.ValidarLogin(email, senha);
 
-                // Se o crachá não for nulo, o login foi um sucesso
                 if (usuario != null)
                 {
-                    // Entregamos o "crachá" inteiro para a TelaPrincipal
-                    TelaPrincipal tela = new TelaPrincipal(usuario);
-                    tela.Show();
+                    // --- LÓGICA DE "LEMBRAR DE MIM" ---
+                    if (checkBox1.Checked)
+                    {
+                        string novoToken = Guid.NewGuid().ToString();
+                        DateTime dataExpiracao = DateTime.Now.AddDays(30);
+                        Database.SalvarToken(email, novoToken, dataExpiracao);
+                        Settings.Default.RememberMe = true;
+                        Settings.Default.RememberedEmail = email;
+                        Settings.Default.RememberedToken = novoToken;
+                        Settings.Default.Save();
+                    }
+                    else
+                    {
+                        Settings.Default.RememberMe = false;
+                        Settings.Default.RememberedEmail = "";
+                        Settings.Default.RememberedToken = "";
+                        Settings.Default.Save();
+                    }
+
+                    // --- MUDANÇA IMPORTANTE ---
+                    // 1. Guarda o "crachá" na propriedade de "resposta"
+                    this.UsuarioLogadoComSucesso = usuario;
+                    // 2. FECHA a tela de login
+                    this.Close();
                 }
                 else
                 {
-                    MessageBox.Show("E-mail ou senha inválidos. Verifique os dados e tente novamente.", "Erro de Login", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("E-mail ou senha inválidos.", "Erro de Login", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             catch (Exception ex)
@@ -80,51 +103,62 @@ namespace SistemaLogin
             }
         }
 
+        // --- MÉTODO 'FORMCLOSING' ATUALIZADO ---
+        private void TelaLogin_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            // Verifica se a tela está fechando PORQUE o login deu certo
+            if (this.UsuarioLogadoComSucesso != null)
+            {
+                // Se o login deu certo, a tela só fecha. Não fazemos nada.
+                e.Cancel = false;
+            }
+            // Se o login NÃO deu certo (ex: o usuário clicou no "X")...
+            else if (e.CloseReason == CloseReason.UserClosing)
+            {
+                DialogResult resultado = MessageBox.Show("Você tem certeza que deseja sair?", "Confirmar saída", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (resultado == DialogResult.No)
+                {
+                    e.Cancel = true; // Cancela o fechamento
+                }
+                // Se clicar "Sim", a tela fecha e a aplicação termina (pois o Program.cs vai ver que não houve login).
+            }
+        }
+
         #region Métodos Vazios para Compatibilidade com o Designer
+        // (Mantidos para evitar os erros CS1061)
         private void textBox1_TextChanged(object sender, EventArgs e) { }
         private void textBox2_TextChanged(object sender, EventArgs e) { }
         private void checkBox1_CheckedChanged(object sender, EventArgs e) { }
         private void pictureBox2_Click(object sender, EventArgs e) { }
         private void pictureBox4_Click(object sender, EventArgs e) { }
         private void Form1_Load(object sender, EventArgs e) { }
-        
         #endregion
 
+        #region Métodos de Atalho e Foco (Mantidos)
         private void panel2_Click(object sender, EventArgs e)
         {
-            // Manda o foco (o cursor de digitação) para o textBox1
             textBox1.Focus();
         }
-
         private void panel1_Click(object sender, EventArgs e)
         {
             textBox2.Focus();
         }
-
         private void textBox1_KeyDown(object sender, KeyEventArgs e)
         {
-            // Verifica se a tecla pressionada foi a tecla Enter
             if (e.KeyCode == Keys.Enter)
             {
-                // Executa o clique do botão de entrar
                 bttEntrar.PerformClick();
-
-                // Esta linha impede o som de "bip" do Windows ao apertar Enter
                 e.SuppressKeyPress = true;
             }
         }
-
         private void textBox2_KeyDown(object sender, KeyEventArgs e)
         {
-            // Verifica se a tecla pressionada foi a tecla Enter
             if (e.KeyCode == Keys.Enter)
             {
-                // Executa o clique do botão de entrar
                 bttEntrar.PerformClick();
-
-                // Esta linha impede o som de "bip" do Windows ao apertar Enter
                 e.SuppressKeyPress = true;
             }
         }
+        #endregion
     }
 }
