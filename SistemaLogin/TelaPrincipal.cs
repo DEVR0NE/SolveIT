@@ -79,7 +79,7 @@ namespace SistemaLogin
             // Esconde todos os painéis de conteúdo
             pnlDashboard.Visible = false;
             pnlAbrirChamado.Visible = false;
-            pnlRelatorios.Visible = false;
+            pnlRelatorios.Visible = true;
             pnlTodosChamados.Visible = false;
             pnlConfiguracoes.Visible = false;
             pnlPerfil.Visible = false;
@@ -107,11 +107,11 @@ namespace SistemaLogin
             MostrarPainel(pnlTodosChamados);
             // CarregarTodosChamados(); // (Crie e chame um método para carregar dados neste painel)
         }
-
-        // Botão Relatórios (label5)
         private void label5_Click(object sender, EventArgs e)
         {
-            MostrarPainel(pnlRelatorios);
+            MostrarPainel(pnlRelatorios); // O pnlRelatorios é o único que fica visível
+            RelatoriosForm relatoriosForm = new RelatoriosForm();
+            relatoriosForm.Show();
         }
 
         // Botão Configurações (btnConfiguracoes)
@@ -346,7 +346,10 @@ namespace SistemaLogin
         private void panel2_Paint(object sender, PaintEventArgs e) { }
         private void panel3_Paint(object sender, PaintEventArgs e) { }
         private void panel6_Paint(object sender, PaintEventArgs e) { }
-        private void pnlRelatorios_Paint(object sender, PaintEventArgs e) { }
+        private void pnlRelatorios_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
         private void pictureBox2_Click(object sender, EventArgs e) { }
         private void pictureBox3_Click(object sender, EventArgs e) { }
         private void dgvNovosChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
@@ -384,6 +387,11 @@ namespace SistemaLogin
             }
             // (Se a tela for fechada por outro motivo, como o 'this.Close()' do Logout,
             // o Application.Exit() não é chamado, o que é o comportamento correto)
+        }
+
+        private void panel1_Paint(object sender, PaintEventArgs e)
+        {
+
         }
     }
 }
