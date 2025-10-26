@@ -112,6 +112,8 @@
             this.btnConfiguracoes = new RoundedButton();
             this.btnLogout = new System.Windows.Forms.Button();
             this.roundedButton1 = new RoundedButton();
+            this.picPerfilFoto = new System.Windows.Forms.PictureBox();
+            this.ofdFotoPerfil = new System.Windows.Forms.OpenFileDialog();
             this.pnlDashboard.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvNovosChamados)).BeginInit();
@@ -126,11 +128,11 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
-            this.panel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox5)).BeginInit();
             this.pnlPerfil.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox7)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.picPerfilFoto)).BeginInit();
             this.SuspendLayout();
             // 
             // pnlDashboard
@@ -577,6 +579,7 @@
             // pnlHeader
             // 
             this.pnlHeader.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.pnlHeader.Controls.Add(this.roundedButton1);
             this.pnlHeader.Controls.Add(this.pictureBox5);
             this.pnlHeader.Controls.Add(this.lblBoasVindas);
             this.pnlHeader.Controls.Add(this.pictureBox4);
@@ -709,7 +712,6 @@
             // panel1
             // 
             this.panel1.BackColor = System.Drawing.SystemColors.MenuHighlight;
-            this.panel1.Controls.Add(this.roundedButton1);
             this.panel1.Location = new System.Drawing.Point(0, 0);
             this.panel1.Name = "panel1";
             this.panel1.Size = new System.Drawing.Size(1924, 52);
@@ -761,6 +763,7 @@
             // pnlPerfil
             // 
             this.pnlPerfil.BackColor = System.Drawing.SystemColors.HighlightText;
+            this.pnlPerfil.Controls.Add(this.picPerfilFoto);
             this.pnlPerfil.Controls.Add(this.btnLogout);
             this.pnlPerfil.Controls.Add(this.txtPerfilTelefone);
             this.pnlPerfil.Controls.Add(this.txtPerfilEmail);
@@ -1032,7 +1035,7 @@
             // lblBoasVindas1
             // 
             this.lblBoasVindas1.Font = new System.Drawing.Font("Nirmala UI", 15.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblBoasVindas1.Location = new System.Drawing.Point(301, 233);
+            this.lblBoasVindas1.Location = new System.Drawing.Point(301, 235);
             this.lblBoasVindas1.Name = "lblBoasVindas1";
             this.lblBoasVindas1.Size = new System.Drawing.Size(298, 38);
             this.lblBoasVindas1.TabIndex = 0;
@@ -1108,6 +1111,21 @@
             this.roundedButton1.Text = "roundedButton1";
             this.roundedButton1.UseVisualStyleBackColor = true;
             // 
+            // picPerfilFoto
+            // 
+            this.picPerfilFoto.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.picPerfilFoto.Location = new System.Drawing.Point(88, 165);
+            this.picPerfilFoto.Name = "picPerfilFoto";
+            this.picPerfilFoto.Size = new System.Drawing.Size(204, 171);
+            this.picPerfilFoto.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.picPerfilFoto.TabIndex = 22;
+            this.picPerfilFoto.TabStop = false;
+            // 
+            // ofdFotoPerfil
+            // 
+            this.ofdFotoPerfil.FileName = "openFileDialog2";
+            this.ofdFotoPerfil.Filter = "Arquivos de Imagem|*.jpg;*.jpeg;*.png;*.bmp";
+            // 
             // TelaPrincipal
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -1147,12 +1165,12 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
-            this.panel1.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox5)).EndInit();
             this.pnlPerfil.ResumeLayout(false);
             this.pnlPerfil.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox7)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.picPerfilFoto)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -1242,5 +1260,7 @@
         private RoundedButton btnConfiguracoes;
         private System.Windows.Forms.Button btnLogout;
         private RoundedButton roundedButton1;
+        private System.Windows.Forms.PictureBox picPerfilFoto;
+        private System.Windows.Forms.OpenFileDialog ofdFotoPerfil;
     }
 }

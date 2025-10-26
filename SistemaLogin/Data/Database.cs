@@ -3,11 +3,11 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Security.Cryptography;
 using System.Text;
-using System.Windows.Forms;
+using System.Windows.Forms; // Adicionado para o MessageBox
 
 namespace SistemaLogin.Data
 {
-    // Classe "crachá" atualizada com todos os dados do perfil
+    // --- "CRACHÁ" ATUALIZADO: AGORA INCLUI A FOTO ---
     public class UsuarioLogado
     {
         public string Nome { get; set; }
@@ -16,22 +16,21 @@ namespace SistemaLogin.Data
         public string Email { get; set; }
         public string Telefone { get; set; }
         public DateTime DataCadastro { get; set; }
+        public byte[] FotoPerfil { get; set; } // <-- PROPRIEDADE NOVA PARA A FOTO
     }
 
     internal class Database
     {
         private static string connectionString =
             @"Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=SolveIT;Integrated Security=True;";
-            // Se estiver usando o .mdf local, use a outra string:
-            // @"Data Source=(localdb)\MSSQLLocalDB;AttachDbFilename=" + System.IO.Path.GetFullPath(@"..\..\SolveIT.mdf") + ";Integrated Security=True;";
+        // Se estiver usando o .mdf local, use a outra string, se necessário:
+        // @"Data Source=(localdb)\MSSQLLocalDB;AttachDbFilename=" + System.IO.Path.GetFullPath(@"..\..\SolveIT.mdf") + ";Integrated Security=True;";
 
-        // 1. Retorna a conexão com o banco
         public static SqlConnection GetConnection()
         {
             return new SqlConnection(connectionString);
         }
 
-        // 2. Gera hash SHA256 da senha
         public static string GerarHashSHA256(string senha)
         {
             using (SHA256 sha256 = SHA256.Create())
@@ -39,15 +38,12 @@ namespace SistemaLogin.Data
                 byte[] bytes = Encoding.UTF8.GetBytes(senha);
                 byte[] hash = sha256.ComputeHash(bytes);
                 StringBuilder builder = new StringBuilder();
-                for (int i = 0; i < hash.Length; i++)
-                {
-                    builder.Append(hash[i].ToString("x2"));
-                }
+                for (int i = 0; i < hash.Length; i++) { builder.Append(hash[i].ToString("x2")); }
                 return builder.ToString();
             }
         }
 
-        // 3. Cria a tabela de usuários (ATUALIZADO com colunas de Token)
+        // --- CRIAR TABELA DE USUÁRIOS ATUALIZADA: AGORA COM FOTOPERFIL ---
         public static void CriarTabelaUsuarios()
         {
             using (var conexao = GetConnection())
@@ -65,25 +61,27 @@ namespace SistemaLogin.Data
                     Role NVARCHAR(50) NOT NULL DEFAULT 'Usuario',
                     Telefone NVARCHAR(20) NULL,
                     DataCadastro DATETIME NOT NULL DEFAULT GETDATE(),
-                    AuthToken NVARCHAR(256) NULL,    -- <-- COLUNA NOVA
-                    TokenExpires DATETIME NULL       -- <-- COLUNA NOVA
+                    AuthToken NVARCHAR(256) NULL,     
+                    TokenExpires DATETIME NULL,        
+                    FotoPerfil VARBINARY(MAX) NULL    -- <-- COLUNA NOVA PARA A FOTO
                 );";
-                
-                // Comandos para adicionar colunas se a tabela já existir (garantia)
+                // Comandos para adicionar colunas se a tabela já existir (garantia extra)
                 string sqlAlterTelefone = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'Telefone') ALTER TABLE Usuarios ADD Telefone NVARCHAR(20) NULL";
                 string sqlAlterData = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'DataCadastro') ALTER TABLE Usuarios ADD DataCadastro DATETIME NOT NULL DEFAULT GETDATE()";
                 string sqlAlterToken = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'AuthToken') ALTER TABLE Usuarios ADD AuthToken NVARCHAR(256) NULL";
                 string sqlAlterExpires = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'TokenExpires') ALTER TABLE Usuarios ADD TokenExpires DATETIME NULL";
+                string sqlAlterFoto = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'FotoPerfil') ALTER TABLE Usuarios ADD FotoPerfil VARBINARY(MAX) NULL"; // <-- ADICIONADO
 
                 using (var comando = new SqlCommand(sql, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterTelefone, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterData, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterToken, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterExpires, conexao)) { comando.ExecuteNonQuery(); }
+                using (var comando = new SqlCommand(sqlAlterFoto, conexao)) { comando.ExecuteNonQuery(); } // <-- ADICIONADO
             }
         }
 
-        // 4. Cadastra um novo usuário
+        // 4. Cadastra um novo usuário (sem foto, é opcional no cadastro)
         public static int RegistrarUsuario(string nome, string email, string senha, string nomeEmpresa, string tamanhoEmpresa)
         {
             CriarTabelaUsuarios();
@@ -106,7 +104,7 @@ namespace SistemaLogin.Data
             }
         }
 
-        // 5. Valida login (com senha)
+        // --- VALIDAR LOGIN ATUALIZADO: AGORA BUSCA A FOTO ---
         public static UsuarioLogado ValidarLogin(string email, string senha)
         {
             using (var conexao = GetConnection())
@@ -124,13 +122,16 @@ namespace SistemaLogin.Data
                             string senhaDigitadaHash = GerarHashSHA256(senha);
                             if (senhaHashNoBanco == senhaDigitadaHash)
                             {
-                                return new UsuarioLogado {
+                                return new UsuarioLogado
+                                {
                                     Nome = reader["Nome"].ToString(),
                                     Role = reader["Role"].ToString(),
                                     NomeEmpresa = reader["NomeEmpresa"] == DBNull.Value ? "" : reader["NomeEmpresa"].ToString(),
                                     Email = reader["Email"].ToString(),
                                     Telefone = reader["Telefone"] == DBNull.Value ? "" : reader["Telefone"].ToString(),
-                                    DataCadastro = (DateTime)reader["DataCadastro"]
+                                    DataCadastro = (DateTime)reader["DataCadastro"],
+                                    // <-- ADICIONADO: BUSCA A FOTO DO BANCO
+                                    FotoPerfil = reader["FotoPerfil"] == DBNull.Value ? null : (byte[])reader["FotoPerfil"]
                                 };
                             }
                         }
@@ -139,25 +140,31 @@ namespace SistemaLogin.Data
             }
             return null;
         }
-        
-        // 6. Atualiza o perfil do usuário
-        public static void AtualizarPerfilUsuario(string emailAtual, string novoNome, string novoTelefone)
+
+        // --- ATUALIZAR PERFIL ATUALIZADO: AGORA PODE SALVAR A FOTO ---
+        public static void AtualizarPerfilUsuario(string emailAtual, string novoNome, string novoTelefone, byte[] novaFoto)
         {
             using (var conexao = GetConnection())
             {
                 conexao.Open();
-                string sql = "UPDATE Usuarios SET Nome = @NovoNome, Telefone = @NovoTelefone WHERE Email = @EmailAtual";
+                // SQL atualizado para incluir a FotoPerfil
+                string sql = "UPDATE Usuarios SET Nome = @NovoNome, Telefone = @NovoTelefone, FotoPerfil = @NovaFoto WHERE Email = @EmailAtual";
+
                 using (var comando = new SqlCommand(sql, conexao))
                 {
                     comando.Parameters.AddWithValue("@NovoNome", novoNome);
-                    comando.Parameters.AddWithValue("@NovoTelefone", string.IsNullOrWhiteSpace(novoTelefone) ? (object)DBNull.Value : novoTelefone);
                     comando.Parameters.AddWithValue("@EmailAtual", emailAtual);
+                    comando.Parameters.AddWithValue("@NovoTelefone", string.IsNullOrWhiteSpace(novoTelefone) ? (object)DBNull.Value : novoTelefone);
+
+                    // <-- ADICIONADO: Adiciona a foto. Se for nula, salva DBNull.Value
+                    comando.Parameters.AddWithValue("@NovaFoto", (object)novaFoto ?? DBNull.Value);
+
                     comando.ExecuteNonQuery();
                 }
             }
         }
-        
-        // --- MÉTODOS DE CHAMADOS ---
+
+        // --- MÉTODOS DE CHAMADOS (NÃO ALTERADOS NESTE PASSO) ---
         public static void CriarTabelaChamados()
         {
             using (var conexao = GetConnection())
@@ -205,7 +212,7 @@ namespace SistemaLogin.Data
                 }
             }
         }
-        
+
         public static DataTable BuscarChamados()
         {
             CriarTabelaChamados();
@@ -228,9 +235,7 @@ namespace SistemaLogin.Data
             return dataTable;
         }
 
-        // --- MÉTODOS NOVOS PARA LOGIN SEGURO COM TOKEN ---
-        
-        // 9. Salva um novo "crachá" (token) para o usuário no banco
+        // --- MÉTODOS DE TOKEN (NÃO ALTERADOS NESTE PASSO) ---
         public static void SalvarToken(string email, string token, DateTime dataExpiracao)
         {
             using (var conexao = GetConnection())
@@ -247,7 +252,6 @@ namespace SistemaLogin.Data
             }
         }
 
-        // 10. Valida um login usando o "crachá" (token) salvo
         public static UsuarioLogado ValidarLoginComToken(string email, string token)
         {
             using (var conexao = GetConnection())
@@ -258,28 +262,29 @@ namespace SistemaLogin.Data
                 {
                     comando.Parameters.AddWithValue("@Email", email);
                     comando.Parameters.AddWithValue("@Token", token);
-                    comando.Parameters.AddWithValue("@DataAtual", DateTime.Now); 
+                    comando.Parameters.AddWithValue("@DataAtual", DateTime.Now);
                     using (var reader = comando.ExecuteReader())
                     {
                         if (reader.Read())
                         {
-                            // Sucesso! Retorna o "crachá" completo
-                            return new UsuarioLogado {
+                            return new UsuarioLogado
+                            {
                                 Nome = reader["Nome"].ToString(),
                                 Role = reader["Role"].ToString(),
                                 NomeEmpresa = reader["NomeEmpresa"] == DBNull.Value ? "" : reader["NomeEmpresa"].ToString(),
                                 Email = reader["Email"].ToString(),
                                 Telefone = reader["Telefone"] == DBNull.Value ? "" : reader["Telefone"].ToString(),
-                                DataCadastro = (DateTime)reader["DataCadastro"]
+                                DataCadastro = (DateTime)reader["DataCadastro"],
+                                // <-- ADICIONADO: BUSCA A FOTO DO BANCO TAMBÉM NO TOKEN LOGIN
+                                FotoPerfil = reader["FotoPerfil"] == DBNull.Value ? null : (byte[])reader["FotoPerfil"]
                             };
                         }
                     }
                 }
             }
-            return null; // Token inválido, expirado ou não encontrado
+            return null;
         }
 
-        // 11. Limpa o "crachá" (token) do banco de dados (para Logout)
         public static void LimparToken(string email)
         {
             using (var conexao = GetConnection())
@@ -293,5 +298,5 @@ namespace SistemaLogin.Data
                 }
             }
         }
-    } // Fim da classe Database
-} // Fim do namespace
+    }
+}
