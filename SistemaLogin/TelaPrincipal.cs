@@ -288,33 +288,7 @@ namespace SistemaLogin
         private void txtPerfilDataCadastro_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(txtPerfilDataCadastro.Text)) { txtPerfilDataCadastro.Text = PlaceholderPerfilDataCadastro; txtPerfilDataCadastro.ForeColor = Color.Gray; } }
 
         // --- Botão Confirmar (Salvar) ---
-        private void btnPerfilConfirmar_Click(object sender, EventArgs e)
-        {
-            // Pega os dados dos campos "Nome Completo" e "Telefone"
-            string novoNome = txtPerfilNomeCompleto.Text;
-            string novoTelefone = txtPerfilTelefone.Text;
-
-            // Remove placeholders antes de salvar
-            if (novoNome == PlaceholderPerfilNomeCompleto) novoNome = this.usuarioLogado.Nome;
-            if (novoTelefone == PlaceholderPerfilTelefone) novoTelefone = "";
-
-            try
-            {
-                Database.AtualizarPerfilUsuario(this.usuarioLogado.Email, novoNome, novoTelefone);
-
-                // Atualiza os dados em memória
-                this.usuarioLogado.Nome = novoNome;
-                this.usuarioLogado.Telefone = novoTelefone;
-                lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0]; // Atualiza o "Olá, Rone"
-
-                MessageBox.Show("Perfil atualizado com sucesso!", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                PreencherCamposPerfil(); // Atualiza os campos do perfil
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Erro ao atualizar o perfil: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
+       
 
         // --- Botão Cancelar ---
         private void btnPerfilCancelar_Click(object sender, EventArgs e)
@@ -355,6 +329,7 @@ namespace SistemaLogin
         private void lblBoasVindas_Click(object sender, EventArgs e) { }
         private void pnlPerfil_Paint(object sender, PaintEventArgs e) { }
         private void lblBoasVindas1_Click(object sender, EventArgs e) { }
+        private void btnPerfilConfirmar_Click(object sender, EventArgs e) { }
 
         #endregion
 
