@@ -3,7 +3,9 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Security.Cryptography;
 using System.Text;
-using System.Windows.Forms; // Adicionado para o MessageBox
+using SistemaLogin;
+using System.Collections.Generic;
+using System.Windows.Forms;
 
 namespace SistemaLogin.Data
 {
@@ -41,6 +43,7 @@ namespace SistemaLogin.Data
                 for (int i = 0; i < hash.Length; i++) { builder.Append(hash[i].ToString("x2")); }
                 return builder.ToString();
             }
+
         }
 
         // --- CRIAR TABELA DE USUÁRIOS ATUALIZADA: AGORA COM FOTOPERFIL ---
@@ -297,6 +300,35 @@ namespace SistemaLogin.Data
                     comando.ExecuteNonQuery();
                 }
             }
+        }
+    public static List<Chamado> ConverterDataTableParaLista(DataTable dt)
+        {
+            List<Chamado> listaChamados = new List<Chamado>();
+
+            if (dt == null || dt.Rows.Count == 0)
+            {
+                return listaChamados;
+            }
+
+            foreach (DataRow row in dt.Rows)
+            {
+                Chamado c = new Chamado
+                {
+                    // Mapeia os dados da 'planilha' (DataTable) para o seu objeto Chamado
+                    ID = Convert.ToInt32(row["Id"]),
+                    Titulo = row["Titulo"].ToString(),
+                    Prioridade = row["Prioridade"].ToString(),
+                    Categoria = row["Categoria"].ToString(),
+                    Status = row["Status"].ToString(),
+                    Data = Convert.ToDateTime(row["DataCriacao"]),
+                    NomeEmpresa = row["NomeEmpresa"].ToString(),
+                    Solicitante = row["Solicitante"].ToString(),
+                    // Lida com o valor nulo do banco (DBNull.Value)
+                    AtribuidoA = row["AtribuidoA"] != DBNull.Value ? row["AtribuidoA"].ToString() : "Não Atribuído"
+                };
+                listaChamados.Add(c);
+            }
+            return listaChamados;
         }
     }
 }
