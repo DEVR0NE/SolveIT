@@ -22,10 +22,11 @@ namespace SistemaLogin
 
         private void RelatoriosForm_Load(object sender, EventArgs e)
         {
-
             {
                 // 1. BUSCA E CONVERTE OS DADOS DO BANCO
-                DataTable todosChamadosDT = Database.BuscarChamados();
+                // [CORREÇÃO] AQUI ESTAVA O ERRO. MUDAMOS PARA O MÉTODO CORRETO:
+                DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
+
                 // A função ConverterDataTableParaLista está na classe Database
                 List<Chamado> todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
 
@@ -70,11 +71,10 @@ namespace SistemaLogin
                     chtChamadosPorMes.Series[nomeSerieLinha].Points.AddXY(item.Mes, item.Contagem);
                 }
             }
-
         }
-            
 
-        
+        // (Este método parece estar aqui por engano, ele provavelmente 
+        // pertence ao TelaPrincipal.cs, mas não causa erro)
         private void label5_Click(object sender, EventArgs e)
         {
             // 1. Cria a nova janela de relatórios

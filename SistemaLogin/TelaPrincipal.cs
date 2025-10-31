@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using SistemaLogin.Data;
 using SistemaLogin.Properties; // Para acessar as Configurações (Settings)
+using System.IO; // Necessário para converter a imagem em bytes
 
 namespace SistemaLogin
 {
@@ -16,6 +17,7 @@ namespace SistemaLogin
     {
         // Variável para guardar os dados do usuário logado
         private UsuarioLogado usuarioLogado;
+        private byte[] novaFotoPerfil = null; // <-- Variável para guardar a foto nova
 
         // --- CONSTANTES DE PLACEHOLDER PARA ABRIR CHAMADO ---
         private const string PlaceholderTitulo = "Título";
@@ -43,6 +45,11 @@ namespace SistemaLogin
 
             // 2. Configurações Iniciais da Tela
             dgvNovosChamados.AutoGenerateColumns = false;
+            dgvChamadosAtribuidos.AutoGenerateColumns = false; // <-- [CORREÇÃO] Adicionado para a Tabela 2
+
+            // [CORREÇÃO] Chamadas de estilo agora apontam para os dois grids
+            SetupGridStyles(dgvNovosChamados);
+            SetupGridStyles(dgvChamadosAtribuidos);
 
             // 3. Personalização com base no usuário logado
             lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0]; // Pega só o primeiro nome
@@ -53,22 +60,40 @@ namespace SistemaLogin
 
             // 4. Define view inicial e carrega dados
             MostrarPainel(pnlDashboard);
-            CarregarChamados();
+
+            // [CORREÇÃO] Carrega as DUAS tabelas
+            CarregarChamadosNovos();
+            CarregarChamadosAtribuidos();
 
             // 5. Configura os placeholders de todas as views
             SetupAbrirChamadoPlaceholders();
             SetupPerfilPlaceholders();
         }
 
-        private void CarregarChamados()
+        // [CORREÇÃO] Método renomeado de "CarregarChamados" para "CarregarChamadosNovos"
+        private void CarregarChamadosNovos()
         {
             try
             {
-                dgvNovosChamados.DataSource = Database.BuscarChamados();
+                // Corrigido para chamar o novo método do Database.cs
+                dgvNovosChamados.DataSource = Database.BuscarChamadosNovos();
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Erro ao carregar os chamados do banco de dados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // MÉTODO NOVO PARA A TABELA 2 (como você já tinha feito)
+        private void CarregarChamadosAtribuidos()
+        {
+            try
+            {
+                dgvChamadosAtribuidos.DataSource = Database.BuscarChamadosAtribuidos();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar os chamados atribuídos: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -92,13 +117,15 @@ namespace SistemaLogin
         }
 
         // --- MÉTODOS DE CLIQUE DO MENU ---
-        // (Lembre-se de conectar cada botão/label a estes métodos no Design)
 
         // Botão Home (label3)
         private void label3_Click(object sender, EventArgs e)
         {
             MostrarPainel(pnlDashboard);
-            CarregarChamados(); // Atualiza a lista ao voltar para a Home
+
+            // [CORREÇÃO] Atualiza as DUAS tabelas ao voltar para a Home
+            CarregarChamadosNovos();
+            CarregarChamadosAtribuidos();
         }
 
         // Botão Todos os Chamados (label4)
@@ -137,11 +164,11 @@ namespace SistemaLogin
         private void btnLogout_Click(object sender, EventArgs e)
         {
             DialogResult resultado = MessageBox.Show(
-        "Você tem certeza que deseja sair da sua conta?",
-        "Confirmar Logout",
-        MessageBoxButtons.YesNo,
-        MessageBoxIcon.Question
-    );
+            "Você tem certeza que deseja sair da sua conta?",
+            "Confirmar Logout",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question
+        );
 
             if (resultado == DialogResult.Yes)
             {
@@ -163,12 +190,7 @@ namespace SistemaLogin
         #region Lógica da Tela Abrir Chamado
         private void SetupAbrirChamadoPlaceholders()
         {
-            // (Você precisa conectar os eventos Enter/Leave no Design para cada um)
-            // Exemplo:
-            // txtTituloChamado.Text = PlaceholderTitulo;
-            // txtTituloChamado.ForeColor = Color.Gray;
-            // txtTituloChamado.Enter += TxtTituloChamado_Enter;
-            // txtTituloChamado.Leave += TxtTituloChamado_Leave;
+            // (Conecte os eventos Enter/Leave no Design)
         }
 
         // ... (Eventos Enter/Leave da Tela Abrir Chamado) ...
@@ -195,7 +217,10 @@ namespace SistemaLogin
                 );
 
                 LimparCamposAbrirChamado();
-                CarregarChamados();
+
+                // [CORREÇÃO] Atualiza a tabela de novos chamados
+                CarregarChamadosNovos();
+
                 MostrarPainel(pnlDashboard); // Volta para a Home
             }
             catch (Exception ex)
@@ -260,9 +285,19 @@ namespace SistemaLogin
             txtPerfilNomeCompleto.Text = this.usuarioLogado.Nome;
             txtPerfilEmail.Text = this.usuarioLogado.Email;
             txtPerfilTelefone.Text = this.usuarioLogado.Telefone;
-            // lblPerfilRole.Text = this.usuarioLogado.Role; 
+            // lblPerfilRole.Text = this.usuarioLogado.Role;  
             txtPerfilArea.Text = "Help Desk";
             txtPerfilDataCadastro.Text = this.usuarioLogado.DataCadastro.ToString("dd/MM/yyyy");
+
+            // 1. Sincroniza a variável 'novaFoto' com a foto que veio do banco
+            this.novaFotoPerfil = this.usuarioLogado.FotoPerfil;
+
+            // 2. Tenta carregar a imagem do banco
+            Image fotoAtual = BytesParaImagem(this.novaFotoPerfil);
+            if (fotoAtual != null)
+            {
+                picPerfilFoto.Image = fotoAtual;
+            }
 
             // Força os campos a parecerem placeholders (cinza) se estiverem vazios
             txtPerfilNomeUsuario_Leave(null, null);
@@ -288,17 +323,51 @@ namespace SistemaLogin
         private void txtPerfilDataCadastro_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(txtPerfilDataCadastro.Text)) { txtPerfilDataCadastro.Text = PlaceholderPerfilDataCadastro; txtPerfilDataCadastro.ForeColor = Color.Gray; } }
 
         // --- Botão Confirmar (Salvar) ---
-       
+        private void btnPerfilConfirmar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                // 1. Pega os dados dos campos de texto
+                string novoNome = txtPerfilNomeCompleto.Text;
+                string novoTelefone = txtPerfilTelefone.Text;
+                if (novoTelefone == PlaceholderPerfilTelefone) novoTelefone = "";
+
+                // 2. Chama o método do banco para atualizar TUDO
+                Database.AtualizarPerfilUsuario(
+                    this.usuarioLogado.Email,   // O email atual (chave de busca)
+                    novoNome,
+                    novoTelefone,
+                    this.novaFotoPerfil         // A nova foto (em bytes)
+                );
+
+                // 3. ATUALIZA o "crachá" (usuarioLogado) local
+                this.usuarioLogado.Nome = novoNome;
+                this.usuarioLogado.Telefone = novoTelefone;
+                this.usuarioLogado.FotoPerfil = this.novaFotoPerfil;
+
+                // Atualiza também a saudação principal
+                lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0];
+
+                MessageBox.Show("Perfil atualizado com sucesso!", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                MostrarPainel(pnlDashboard);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao salvar as alterações do perfil: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
 
         // --- Botão Cancelar ---
         private void btnPerfilCancelar_Click(object sender, EventArgs e)
         {
+            // Ao cancelar, recarrega os dados originais (inclusive a foto)
+            PreencherCamposPerfil();
             MostrarPainel(pnlDashboard);
         }
         #endregion
 
         #region Eventos Vazios (mantidos para compatibilidade)
-        // Todos os outros métodos de evento que o seu Designer precisa
         private void TelaPrincipal_Load(object sender, EventArgs e) { }
         private void roundedButton1_Click(object sender, EventArgs e) { }
         private void pnlAbrirChamado_Paint(object sender, PaintEventArgs e) { }
@@ -320,19 +389,51 @@ namespace SistemaLogin
         private void panel2_Paint(object sender, PaintEventArgs e) { }
         private void panel3_Paint(object sender, PaintEventArgs e) { }
         private void panel6_Paint(object sender, PaintEventArgs e) { }
-        private void pnlRelatorios_Paint(object sender, PaintEventArgs e)
-        {
-
-        }
+        private void pnlRelatorios_Paint(object sender, PaintEventArgs e) { }
         private void pictureBox2_Click(object sender, EventArgs e) { }
         private void pictureBox3_Click(object sender, EventArgs e) { }
         private void dgvNovosChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
+
+        // [CORREÇÃO] Método de Estilo agora é REUTILIZÁVEL para qualquer grid
+        private void SetupGridStyles(DataGridView dgv)
+        {
+            // --- Aparência Geral ---
+            dgv.BackgroundColor = Color.White;
+            dgv.BorderStyle = BorderStyle.None;
+            dgv.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgv.GridColor = Color.FromArgb(224, 224, 224); // Linha divisória cinza clara
+            dgv.RowHeadersVisible = false; // Esconde a coluna lateral cinza
+            dgv.AllowUserToResizeRows = false; // Trava a altura da linha
+
+            // --- Fontes e Altura ---
+            dgv.RowTemplate.Height = 40; // Aumenta a altura da linha
+            dgv.DefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+            dgv.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dgv.DefaultCellStyle.Padding = new Padding(5, 0, 5, 0); // Espaçamento interno
+
+            // --- Cor de Seleção ---
+            dgv.DefaultCellStyle.SelectionBackColor = Color.FromArgb(230, 242, 255); // Azul bem claro
+            dgv.DefaultCellStyle.SelectionForeColor = Color.Black;
+
+            // --- Estilo do Cabeçalho (Header) ---
+            dgv.EnableHeadersVisualStyles = false; // Permite customizar o header
+            dgv.ColumnHeadersHeight = 35; // Altura do cabeçalho
+            dgv.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dgv.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(248, 248, 248); // Fundo cinza claro
+            dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(64, 64, 64); // Texto escuro
+            dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            dgv.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+
+            // --- Estilo das Linhas Alternadas ---
+            dgv.RowsDefaultCellStyle.BackColor = Color.White;
+            dgv.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(252, 252, 252);
+        }
+
         private void openFileDialog1_FileOk(object sender, CancelEventArgs e) { }
         private void label13_Click(object sender, EventArgs e) { }
         private void lblBoasVindas_Click(object sender, EventArgs e) { }
         private void pnlPerfil_Paint(object sender, PaintEventArgs e) { }
         private void lblBoasVindas1_Click(object sender, EventArgs e) { }
-        private void btnPerfilConfirmar_Click(object sender, EventArgs e) { }
 
         #endregion
 
@@ -350,23 +451,211 @@ namespace SistemaLogin
 
                 if (resultado == DialogResult.Yes)
                 {
-                    // Se o usuário disse "Sim", APENAS fecha a aplicação.
-                    // NÃO limpamos o token.
                     Application.Exit();
                 }
                 else
                 {
-                    // Se o usuário disse "Não", cancela o fechamento
                     e.Cancel = true;
                 }
             }
-            // (Se a tela for fechada por outro motivo, como o 'this.Close()' do Logout,
-            // o Application.Exit() não é chamado, o que é o comportamento correto)
         }
 
-        private void panel1_Paint(object sender, PaintEventArgs e)
-        {
+        private void panel1_Paint(object sender, PaintEventArgs e) { }
 
+        // Método auxiliar para converter bytes do banco em Imagem
+        private Image BytesParaImagem(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length == 0) return null;
+            using (var ms = new MemoryStream(bytes))
+            {
+                return Image.FromStream(ms);
+            }
+        }
+
+        private void picPerfilFoto_Click(object sender, EventArgs e)
+        {
+            // Configura o OpenFileDialog
+            openFileDialog1.Title = "Selecionar Foto de Perfil";
+            openFileDialog1.Filter = "Arquivos de Imagem|*.jpg;*.jpeg;*.png;*.bmp|Todos os arquivos|*.*";
+            openFileDialog1.FilterIndex = 1;
+            openFileDialog1.RestoreDirectory = true;
+
+            if (openFileDialog1.ShowDialog() == DialogResult.OK)
+            {
+                try
+                {
+                    string filePath = openFileDialog1.FileName;
+                    this.novaFotoPerfil = File.ReadAllBytes(filePath);
+
+                    using (var ms = new MemoryStream(this.novaFotoPerfil))
+                    {
+                        picPerfilFoto.Image = Image.FromStream(ms);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Erro ao carregar a imagem: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    this.novaFotoPerfil = this.usuarioLogado.FotoPerfil;
+                    picPerfilFoto.Image = BytesParaImagem(this.novaFotoPerfil);
+                }
+            }
+        }
+
+        // Evento para pintar as TAGS de prioridade da TABELA 1
+        private void dgvNovosChamados_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            // [CORREÇÃO] Nome da coluna "colprioridade" (como estava no seu código)
+            if (e.RowIndex >= 0 && dgvNovosChamados.Columns[e.ColumnIndex].Name == "colprioridade")
+            {
+                e.Handled = true;
+                e.PaintBackground(e.CellBounds, true);
+
+                if (e.Value != null)
+                {
+                    string valor = e.Value.ToString();
+                    Color corTag = Color.Transparent;
+                    Color corTexto = Color.White;
+
+                    switch (valor.ToLower())
+                    {
+                        case "urgente":
+                            corTag = Color.FromArgb(220, 53, 69); // Vermelho
+                            break;
+                        case "alta":
+                            corTag = Color.FromArgb(255, 160, 0); // Laranja
+                            break;
+                        case "media":
+                            corTag = Color.FromArgb(255, 220, 0); // Amarelo
+                            corTexto = Color.Black;
+                            break;
+                        case "baixa":
+                            corTag = Color.FromArgb(40, 167, 69); // Verde
+                            break;
+                        default:
+                            TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, e.CellBounds, e.CellStyle.ForeColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                            return;
+                    }
+
+                    int tagWidth = 70;
+                    int tagHeight = 22;
+                    Rectangle tagRect = new Rectangle(
+                        e.CellBounds.X + (e.CellBounds.Width - tagWidth) / 2,
+                        e.CellBounds.Y + (e.CellBounds.Height - tagHeight) / 2,
+                        tagWidth,
+                        tagHeight
+                    );
+
+                    using (Brush tagBrush = new SolidBrush(corTag))
+                    {
+                        e.Graphics.FillRectangle(tagBrush, tagRect);
+                    }
+
+                    TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, tagRect, corTexto,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                }
+            }
+        }
+
+        // [CORREÇÃO] Evento para pintar as TAGS da TABELA 2
+        private void dgvChamadosAtribuidos_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            // Esta é uma CÓPIA do evento acima, mas apontando para dgvChamadosAtribuidos
+            // [IMPORTANTE] Certifique-se que o (Name) da coluna de prioridade da Tabela 2
+            // seja "colprioridade" no designer.
+            if (e.RowIndex >= 0 && dgvChamadosAtribuidos.Columns[e.ColumnIndex].Name == "colprioridade")
+            {
+                e.Handled = true;
+                e.PaintBackground(e.CellBounds, true);
+
+                if (e.Value != null)
+                {
+                    string valor = e.Value.ToString();
+                    Color corTag = Color.Transparent;
+                    Color corTexto = Color.White;
+
+                    switch (valor.ToLower())
+                    {
+                        case "urgente":
+                            corTag = Color.FromArgb(220, 53, 69); // Vermelho
+                            break;
+                        case "alta":
+                            corTag = Color.FromArgb(255, 160, 0); // Laranja
+                            break;
+                        case "media":
+                            corTag = Color.FromArgb(255, 220, 0); // Amarelo
+                            corTexto = Color.Black;
+                            break;
+                        case "baixa":
+                            corTag = Color.FromArgb(40, 167, 69); // Verde
+                            break;
+                        default:
+                            TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, e.CellBounds, e.CellStyle.ForeColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                            return;
+                    }
+
+                    int tagWidth = 70;
+                    int tagHeight = 22;
+                    Rectangle tagRect = new Rectangle(
+                        e.CellBounds.X + (e.CellBounds.Width - tagWidth) / 2,
+                        e.CellBounds.Y + (e.CellBounds.Height - tagHeight) / 2,
+                        tagWidth,
+                        tagHeight
+                    );
+
+                    using (Brush tagBrush = new SolidBrush(corTag))
+                    {
+                        e.Graphics.FillRectangle(tagBrush, tagRect);
+                    }
+
+                    TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, tagRect, corTexto,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                }
+            }
+        }
+
+        // Evento de CLIQUE NO BOTÃO "PEGAR"
+        private void dgvNovosChamados_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            // 1. Verifica se o clique foi em uma linha válida (não no cabeçalho)
+            if (e.RowIndex >= 0)
+            {
+                // 2. Verifica se a coluna clicada é a nossa coluna de botão "colAtribuir"
+                //    (Confirme se o (Name) no designer é "colAtribuir")
+                if (dgvNovosChamados.Columns[e.ColumnIndex].Name == "colAtribuir")
+                {
+                    // 3. Pega o ID do chamado daquela linha
+                    //    (Confirme se o (Name) da sua coluna de ID é "ID")
+                    int idDoChamado = Convert.ToInt32(dgvNovosChamados.Rows[e.RowIndex].Cells["ID"].Value);
+
+                    // 4. Pega o nome do agente LOGADO (aqui está a segurança)
+                    string nomeDoAgente = this.usuarioLogado.Nome;
+
+                    // 5. Confirmação (boa prática)
+                    DialogResult confirma = MessageBox.Show(
+                        $"Você deseja atribuir o chamado #{idDoChamado} para você mesmo ({nomeDoAgente})?",
+                        "Confirmar Atribuição",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question
+                    );
+
+                    if (confirma == DialogResult.Yes)
+                    {
+                        try
+                        {
+                            // 6. Manda o Database fazer o UPDATE
+                            Database.AtribuirChamado(idDoChamado, nomeDoAgente);
+
+                            // 7. Atualiza as duas tabelas na tela
+                            CarregarChamadosNovos();       // O chamado vai sumir daqui
+                            CarregarChamadosAtribuidos();  // E aparecer aqui
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show("Erro ao atribuir o chamado: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -233,6 +233,26 @@ namespace SistemaLogin.Properties {
         /// <summary>
         ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap pngimagemperfil {
+            get {
+                object obj = ResourceManager.GetObject("pngimagemperfil", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap pngimagemperfil2 {
+            get {
+                object obj = ResourceManager.GetObject("pngimagemperfil2", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap senha {
             get {
                 object obj = ResourceManager.GetObject("senha", resourceCulture);

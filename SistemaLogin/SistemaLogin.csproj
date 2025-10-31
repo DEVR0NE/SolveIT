@@ -143,6 +143,8 @@
     <None Include="Resources\BordaLogin.png" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Resources\pngimagemperfil2.png" />
+    <None Include="Resources\pngimagemperfil.png" />
     <None Include="Resources\perfil-do-usuario1.png" />
     <None Include="Resources\perfil-do-usuario.png" />
     <None Include="Resources\sino %281%29.png" />

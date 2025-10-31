@@ -9,7 +9,6 @@ using System.Windows.Forms;
 
 namespace SistemaLogin.Data
 {
-    // --- "CRACHÁ" ATUALIZADO: AGORA INCLUI A FOTO ---
     public class UsuarioLogado
     {
         public string Nome { get; set; }
@@ -18,15 +17,13 @@ namespace SistemaLogin.Data
         public string Email { get; set; }
         public string Telefone { get; set; }
         public DateTime DataCadastro { get; set; }
-        public byte[] FotoPerfil { get; set; } // <-- PROPRIEDADE NOVA PARA A FOTO
+        public byte[] FotoPerfil { get; set; }
     }
 
     internal class Database
     {
         private static string connectionString =
             @"Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=SolveIT;Integrated Security=True;";
-        // Se estiver usando o .mdf local, use a outra string, se necessário:
-        // @"Data Source=(localdb)\MSSQLLocalDB;AttachDbFilename=" + System.IO.Path.GetFullPath(@"..\..\SolveIT.mdf") + ";Integrated Security=True;";
 
         public static SqlConnection GetConnection()
         {
@@ -43,10 +40,8 @@ namespace SistemaLogin.Data
                 for (int i = 0; i < hash.Length; i++) { builder.Append(hash[i].ToString("x2")); }
                 return builder.ToString();
             }
-
         }
 
-        // --- CRIAR TABELA DE USUÁRIOS ATUALIZADA: AGORA COM FOTOPERFIL ---
         public static void CriarTabelaUsuarios()
         {
             using (var conexao = GetConnection())
@@ -66,25 +61,23 @@ namespace SistemaLogin.Data
                     DataCadastro DATETIME NOT NULL DEFAULT GETDATE(),
                     AuthToken NVARCHAR(256) NULL,     
                     TokenExpires DATETIME NULL,        
-                    FotoPerfil VARBINARY(MAX) NULL    -- <-- COLUNA NOVA PARA A FOTO
+                    FotoPerfil VARBINARY(MAX) NULL    
                 );";
-                // Comandos para adicionar colunas se a tabela já existir (garantia extra)
                 string sqlAlterTelefone = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'Telefone') ALTER TABLE Usuarios ADD Telefone NVARCHAR(20) NULL";
                 string sqlAlterData = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'DataCadastro') ALTER TABLE Usuarios ADD DataCadastro DATETIME NOT NULL DEFAULT GETDATE()";
                 string sqlAlterToken = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'AuthToken') ALTER TABLE Usuarios ADD AuthToken NVARCHAR(256) NULL";
                 string sqlAlterExpires = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'TokenExpires') ALTER TABLE Usuarios ADD TokenExpires DATETIME NULL";
-                string sqlAlterFoto = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'FotoPerfil') ALTER TABLE Usuarios ADD FotoPerfil VARBINARY(MAX) NULL"; // <-- ADICIONADO
+                string sqlAlterFoto = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'FotoPerfil') ALTER TABLE Usuarios ADD FotoPerfil VARBINARY(MAX) NULL";
 
                 using (var comando = new SqlCommand(sql, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterTelefone, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterData, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterToken, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterExpires, conexao)) { comando.ExecuteNonQuery(); }
-                using (var comando = new SqlCommand(sqlAlterFoto, conexao)) { comando.ExecuteNonQuery(); } // <-- ADICIONADO
+                using (var comando = new SqlCommand(sqlAlterFoto, conexao)) { comando.ExecuteNonQuery(); }
             }
         }
 
-        // 4. Cadastra um novo usuário (sem foto, é opcional no cadastro)
         public static int RegistrarUsuario(string nome, string email, string senha, string nomeEmpresa, string tamanhoEmpresa)
         {
             CriarTabelaUsuarios();
@@ -107,7 +100,6 @@ namespace SistemaLogin.Data
             }
         }
 
-        // --- VALIDAR LOGIN ATUALIZADO: AGORA BUSCA A FOTO ---
         public static UsuarioLogado ValidarLogin(string email, string senha)
         {
             using (var conexao = GetConnection())
@@ -133,7 +125,6 @@ namespace SistemaLogin.Data
                                     Email = reader["Email"].ToString(),
                                     Telefone = reader["Telefone"] == DBNull.Value ? "" : reader["Telefone"].ToString(),
                                     DataCadastro = (DateTime)reader["DataCadastro"],
-                                    // <-- ADICIONADO: BUSCA A FOTO DO BANCO
                                     FotoPerfil = reader["FotoPerfil"] == DBNull.Value ? null : (byte[])reader["FotoPerfil"]
                                 };
                             }
@@ -144,13 +135,11 @@ namespace SistemaLogin.Data
             return null;
         }
 
-        // --- ATUALIZAR PERFIL ATUALIZADO: AGORA PODE SALVAR A FOTO ---
         public static void AtualizarPerfilUsuario(string emailAtual, string novoNome, string novoTelefone, byte[] novaFoto)
         {
             using (var conexao = GetConnection())
             {
                 conexao.Open();
-                // SQL atualizado para incluir a FotoPerfil
                 string sql = "UPDATE Usuarios SET Nome = @NovoNome, Telefone = @NovoTelefone, FotoPerfil = @NovaFoto WHERE Email = @EmailAtual";
 
                 using (var comando = new SqlCommand(sql, conexao))
@@ -159,15 +148,24 @@ namespace SistemaLogin.Data
                     comando.Parameters.AddWithValue("@EmailAtual", emailAtual);
                     comando.Parameters.AddWithValue("@NovoTelefone", string.IsNullOrWhiteSpace(novoTelefone) ? (object)DBNull.Value : novoTelefone);
 
-                    // <-- ADICIONADO: Adiciona a foto. Se for nula, salva DBNull.Value
-                    comando.Parameters.AddWithValue("@NovaFoto", (object)novaFoto ?? DBNull.Value);
+                    SqlParameter fotoParam = new SqlParameter("@NovaFoto", SqlDbType.VarBinary, -1);
+                    if (novaFoto != null)
+                    {
+                        fotoParam.Value = novaFoto;
+                    }
+                    else
+                    {
+                        fotoParam.Value = DBNull.Value;
+                    }
+                    comando.Parameters.Add(fotoParam);
 
                     comando.ExecuteNonQuery();
                 }
             }
         }
 
-        // --- MÉTODOS DE CHAMADOS (NÃO ALTERADOS NESTE PASSO) ---
+        #region MÉTODOS DE CHAMADOS
+
         public static void CriarTabelaChamados()
         {
             using (var conexao = GetConnection())
@@ -216,7 +214,7 @@ namespace SistemaLogin.Data
             }
         }
 
-        public static DataTable BuscarChamados()
+        public static DataTable BuscarChamadosNovos()
         {
             CriarTabelaChamados();
             DataTable dataTable = new DataTable();
@@ -224,7 +222,10 @@ namespace SistemaLogin.Data
             {
                 using (var conexao = GetConnection())
                 {
-                    string sql = "SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA FROM Chamados ORDER BY Id DESC";
+                    string sql = @"SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA 
+                                   FROM Chamados 
+                                   WHERE AtribuidoA IS NULL 
+                                   ORDER BY Id DESC";
                     using (var adapter = new SqlDataAdapter(sql, conexao))
                     {
                         adapter.Fill(dataTable);
@@ -233,12 +234,81 @@ namespace SistemaLogin.Data
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erro ao buscar chamados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Erro ao buscar novos chamados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return dataTable;
         }
 
-        // --- MÉTODOS DE TOKEN (NÃO ALTERADOS NESTE PASSO) ---
+        public static DataTable BuscarChamadosAtribuidos()
+        {
+            CriarTabelaChamados();
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    string sql = @"SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA 
+                                   FROM Chamados 
+                                   WHERE AtribuidoA IS NOT NULL 
+                                   ORDER BY Id DESC";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar chamados atribuídos: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        public static void AtribuirChamado(int idChamado, string nomeAgente)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = "UPDATE Chamados SET AtribuidoA = @NomeAgente, Status = @NovoStatus WHERE Id = @IdChamado";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@NomeAgente", nomeAgente);
+                    comando.Parameters.AddWithValue("@NovoStatus", "Em andamento");
+                    comando.Parameters.AddWithValue("@IdChamado", idChamado);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // 4. MÉTODO PARA O RELATÓRIO (BUSCA TUDO)
+        public static DataTable BuscarTodosOsChamados()
+        {
+            CriarTabelaChamados();
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    // Este SQL busca TUDO, sem filtro
+                    string sql = @"SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA 
+                                   FROM Chamados 
+                                   ORDER BY Id DESC";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar todos os chamados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        #endregion
+
+        #region MÉTODOS DE TOKEN
         public static void SalvarToken(string email, string token, DateTime dataExpiracao)
         {
             using (var conexao = GetConnection())
@@ -278,7 +348,6 @@ namespace SistemaLogin.Data
                                 Email = reader["Email"].ToString(),
                                 Telefone = reader["Telefone"] == DBNull.Value ? "" : reader["Telefone"].ToString(),
                                 DataCadastro = (DateTime)reader["DataCadastro"],
-                                // <-- ADICIONADO: BUSCA A FOTO DO BANCO TAMBÉM NO TOKEN LOGIN
                                 FotoPerfil = reader["FotoPerfil"] == DBNull.Value ? null : (byte[])reader["FotoPerfil"]
                             };
                         }
@@ -301,7 +370,9 @@ namespace SistemaLogin.Data
                 }
             }
         }
-    public static List<Chamado> ConverterDataTableParaLista(DataTable dt)
+        #endregion
+
+        public static List<Chamado> ConverterDataTableParaLista(DataTable dt)
         {
             List<Chamado> listaChamados = new List<Chamado>();
 
@@ -314,7 +385,6 @@ namespace SistemaLogin.Data
             {
                 Chamado c = new Chamado
                 {
-                    // Mapeia os dados da 'planilha' (DataTable) para o seu objeto Chamado
                     ID = Convert.ToInt32(row["Id"]),
                     Titulo = row["Titulo"].ToString(),
                     Prioridade = row["Prioridade"].ToString(),
@@ -323,12 +393,12 @@ namespace SistemaLogin.Data
                     Data = Convert.ToDateTime(row["DataCriacao"]),
                     NomeEmpresa = row["NomeEmpresa"].ToString(),
                     Solicitante = row["Solicitante"].ToString(),
-                    // Lida com o valor nulo do banco (DBNull.Value)
                     AtribuidoA = row["AtribuidoA"] != DBNull.Value ? row["AtribuidoA"].ToString() : "Não Atribuído"
                 };
                 listaChamados.Add(c);
             }
             return listaChamados;
         }
+
     }
 }
