@@ -2,7 +2,7 @@
 {
     partial class TelaPrincipal
     {
-        /// <summary>
+        /// <summary> 
         /// Required designer variable.
         /// </summary>
         private System.ComponentModel.IContainer components = null;
@@ -1208,6 +1208,7 @@
             this.Controls.Add(this.pnlRelatorios);
             this.Controls.Add(this.pnlConfiguracoes);
             this.Controls.Add(this.pnlTodosChamados);
+            this.Controls.Add(this.pnlRelatorios);
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "TelaPrincipal";
             this.Text = "SolveIT";
