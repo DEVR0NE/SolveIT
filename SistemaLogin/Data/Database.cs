@@ -224,7 +224,7 @@ namespace SistemaLogin.Data
                 {
                     string sql = @"SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA 
                                    FROM Chamados 
-                                   WHERE AtribuidoA IS NULL 
+                                   WHERE AtribuidoA IS NOT NULL 
                                    ORDER BY Id DESC";
                     using (var adapter = new SqlDataAdapter(sql, conexao))
                     {
