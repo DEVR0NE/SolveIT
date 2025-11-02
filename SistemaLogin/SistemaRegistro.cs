@@ -10,6 +10,12 @@ namespace SistemaLogin
 {
     public partial class SistemaRegistro : Form
     {
+        // --- [INÍCIO DA CORREÇÃO 1] ---
+        // Flag para controlar se estamos fechando de propósito (navegando)
+        // ou se o usuário clicou no "X"
+        private bool isNavigation = false;
+        // --- [FIM DA CORREÇÃO 1] ---
+
         // Define as constantes de placeholder
         private const string PlaceholderNome = "Seu nome";
         private const string PlaceholderEmail = "seunome@empresa.com";
@@ -80,8 +86,33 @@ namespace SistemaLogin
         #endregion
 
         #region UI Navigation and Features
-        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e) { this.Hide(); new TelaLogin().Show(); }
-        private void SistemaRegistro_FormClosing(object sender, FormClosingEventArgs e) { DialogResult resultado = MessageBox.Show("Você tem certeza que deseja sair?", "Confirmar saída", MessageBoxButtons.YesNo, MessageBoxIcon.Question); if (resultado == DialogResult.No) { e.Cancel = true; } }
+
+        // --- [INÍCIO DA CORREÇÃO 2] ---
+        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            this.isNavigation = true; // Avisa que estamos fechando de propósito
+            this.Close(); // A TelaLogin original vai reaparecer sozinha
+        }
+
+        // --- [INÍCIO DA CORREÇÃO 3] ---
+        private void SistemaRegistro_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            // Se estamos fechando de propósito (clicando em "Voltar" ou "Criar"),
+            // não pergunte nada, apenas feche.
+            if (this.isNavigation)
+            {
+                return;
+            }
+
+            // Se o usuário clicou no "X" da janela, aí sim pergunte:
+            DialogResult resultado = MessageBox.Show("Você tem certeza que deseja sair?", "Confirmar saída", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (resultado == DialogResult.No)
+            {
+                e.Cancel = true; // Cancela o fechamento da janela
+            }
+        }
+        // --- [FIM DA CORREÇÃO 2 & 3] ---
+
         private void picVerSenha_Click(object sender, EventArgs e) { if (txtSenha.UseSystemPasswordChar) { txtSenha.UseSystemPasswordChar = false; txtConfirmarSenha.UseSystemPasswordChar = false; picVerSenha.Image = Properties.Resources.olho; } else { txtSenha.UseSystemPasswordChar = true; txtConfirmarSenha.UseSystemPasswordChar = true; picVerSenha.Image = Properties.Resources.escondido; } }
         #endregion
 
@@ -100,8 +131,11 @@ namespace SistemaLogin
             {
                 Database.RegistrarUsuario(txtNome.Text.Trim(), txtEmail.Text.Trim(), txtSenha.Text, txtNomeEmpresa.Text.Trim(), cmbTamanhoEmpresa.Text);
                 MessageBox.Show("Conta criada com sucesso! Você será redirecionado para a tela de login.", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                this.Hide();
-                new TelaLogin().Show();
+
+                // --- [INÍCIO DA CORREÇÃO 4] ---
+                this.isNavigation = true; // Avisa que estamos fechando de propósito
+                this.Close(); // A TelaLogin original vai reaparecer sozinha
+                // --- [FIM DA CORREÇÃO 4] ---
             }
             catch (Exception ex)
             {

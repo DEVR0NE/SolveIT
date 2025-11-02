@@ -45,7 +45,24 @@ namespace SistemaLogin
         private void textBox1_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(textBox1.Text)) { textBox1.Text = "E-mail"; textBox1.ForeColor = Color.Gray; } }
         private void textBox2_Enter(object sender, EventArgs e) { if (textBox2.Text == "Senha") { textBox2.Text = ""; textBox2.ForeColor = Color.Black; textBox2.UseSystemPasswordChar = true; } }
         private void textBox2_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(textBox2.Text)) { textBox2.Text = "Senha"; textBox2.ForeColor = Color.Gray; textBox2.UseSystemPasswordChar = false; } }
-        private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e) { this.Hide(); new SistemaRegistro().Show(); }
+
+        // --- [INÍCIO DA CORREÇÃO] ---
+        private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            // 1. Esconde a tela de login
+            this.Hide();
+
+            // 2. Cria e MOSTRA a tela de registro como um "diálogo".
+            //    O código aqui vai PAUSAR até a tela de registro ser fechada.
+            SistemaRegistro formRegistro = new SistemaRegistro();
+            formRegistro.ShowDialog();
+
+            // 3. Quando o formRegistro fechar, o código continua daqui.
+            //    Aí, mostramos a tela de login de volta.
+            this.Show();
+        }
+        // --- [FIM DA CORREÇÃO] ---
+
         private void versenha_Click(object sender, EventArgs e) { if (textBox2.UseSystemPasswordChar) { textBox2.UseSystemPasswordChar = false; versenha.Image = Properties.Resources.olho; } else { textBox2.UseSystemPasswordChar = true; versenha.Image = Properties.Resources.escondido; } }
         #endregion
 

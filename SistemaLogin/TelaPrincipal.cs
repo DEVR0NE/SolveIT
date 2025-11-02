@@ -43,29 +43,28 @@ namespace SistemaLogin
             // 1. Guarda os dados do usuário
             this.usuarioLogado = usuario;
 
-            // 2. Configurações Iniciais da Tela
-            dgvNovosChamados.AutoGenerateColumns = false;
-            dgvChamadosAtribuidos.AutoGenerateColumns = false; // <-- [CORREÇÃO] Adicionado para a Tabela 2
+            // 2. CHAMA A LÓGICA DE PERMISSÕES (NOVO!)
+            SetupPermissoes();
 
-            // [CORREÇÃO] Chamadas de estilo agora apontam para os dois grids
+            // 3. Configurações Iniciais da Tela
+            dgvNovosChamados.AutoGenerateColumns = false;
+            dgvChamadosAtribuidos.AutoGenerateColumns = false;
+
             SetupGridStyles(dgvNovosChamados);
             SetupGridStyles(dgvChamadosAtribuidos);
 
-            // 3. Personalização com base no usuário logado
-            lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0]; // Pega só o primeiro nome
-            if (this.usuarioLogado.Role == "Usuario")
-            {
-                if (btnConfiguracoes != null) { btnConfiguracoes.Visible = false; }
-            }
+            // 4. Personalização (o IF antigo de "Usuario" não é mais necessário aqui)
+            lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0];
 
-            // 4. Define view inicial e carrega dados
+            // (Pode apagar este IF, pois o SetupPermissoes já cuida disso)
+            // if (this.usuarioLogado.Role == "Usuario") { ... } 
+
+            // 5. Define view inicial e carrega dados
             MostrarPainel(pnlDashboard);
-
-            // [CORREÇÃO] Carrega as DUAS tabelas
             CarregarChamadosNovos();
             CarregarChamadosAtribuidos();
 
-            // 5. Configura os placeholders de todas as views
+            // 6. Configura os placeholders
             SetupAbrirChamadoPlaceholders();
             SetupPerfilPlaceholders();
         }
@@ -656,6 +655,52 @@ namespace SistemaLogin
                     }
                 }
             }
+        }
+
+        private void SetupPermissoes()
+        {
+            // Pega a permissão do usuário logado
+            string role = this.usuarioLogado.Role.ToLower();
+
+            switch (role)
+            {
+                case "admin":
+                    // Admin vê o ComboBox para escolher qualquer um
+                    dgvNovosChamados.Columns["colAtribuirBotao"].Visible = false;
+                    dgvNovosChamados.Columns["colAtribuirCombo"].Visible = true;
+
+                    // Admin vê tudo
+                    pnlConfiguracoes.Visible = true; // (Ou o botão btnConfiguracoes)
+                    dgvChamadosAtribuidos.Visible = true;
+                    // (Deixe visível qualquer outro controle de admin)
+                    break;
+
+                case "agente":
+                    // Agente vê o Botão para pegar para si
+                    dgvNovosChamados.Columns["colAtribuirBotao"].Visible = true;
+                    dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false;
+
+                    // Agente não vê configurações
+                    if (btnConfiguracoes != null) btnConfiguracoes.Visible = false;
+                    dgvChamadosAtribuidos.Visible = true; // Ele pode ver os chamados atribuídos
+                    break;
+
+                default: // "usuario" ou qualquer outro
+                         // Usuário não vê NENHUMA coluna de atribuição
+                    dgvNovosChamados.Columns["colAtribuirBotao"].Visible = false;
+                    dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false;
+
+                    // Usuário não vê configurações nem chamados de outros
+                    if (btnConfiguracoes != null) btnConfiguracoes.Visible = false;
+                    dgvChamadosAtribuidos.Visible = false;
+                    // (Você também pode esconder o label "Chamados Atribuídos")
+                    break;
+            }
+        }
+
+        private void dgvNovosChamados_CellValueChanged(object sender, DataGridViewCellEventArgs e)
+        {
+            
         }
     }
 }

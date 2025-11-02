@@ -42,21 +42,13 @@
             this.dgvChamadosAtribuidos = new System.Windows.Forms.DataGridView();
             this.label6 = new System.Windows.Forms.Label();
             this.dgvNovosChamados = new System.Windows.Forms.DataGridView();
-            this.colId = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.Coltitulo = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colprioridade = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colcategoria = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colstatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.coldata = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colempresa = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colsolicitante = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colatribuicao = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.pnlAbrirChamado = new System.Windows.Forms.Panel();
             this.lblarquivo = new System.Windows.Forms.Label();
             this.butaocancelar = new System.Windows.Forms.Button();
             this.btnConfirmarChamado = new System.Windows.Forms.Button();
             this.panel4 = new System.Windows.Forms.Panel();
             this.textBox4 = new System.Windows.Forms.TextBox();
+            this.pictureEscolhaArquivo = new System.Windows.Forms.PictureBox();
             this.label12 = new System.Windows.Forms.Label();
             this.txtDescricaoChamado = new System.Windows.Forms.TextBox();
             this.cmbCategoriaChamado = new System.Windows.Forms.ComboBox();
@@ -74,11 +66,16 @@
             this.label7 = new System.Windows.Forms.Label();
             this.label1 = new System.Windows.Forms.Label();
             this.pnlHeader = new System.Windows.Forms.Panel();
+            this.pictureBox5 = new System.Windows.Forms.PictureBox();
             this.lblBoasVindas = new System.Windows.Forms.Label();
+            this.pictureBox4 = new System.Windows.Forms.PictureBox();
+            this.pictureBox3 = new System.Windows.Forms.PictureBox();
+            this.pictureBox2 = new System.Windows.Forms.PictureBox();
             this.label5 = new System.Windows.Forms.Label();
             this.label4 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
+            this.pictureBox1 = new System.Windows.Forms.PictureBox();
             this.panel1 = new System.Windows.Forms.Panel();
             this.pnlRelatorios = new System.Windows.Forms.Panel();
             this.lblEncerrados = new System.Windows.Forms.Label();
@@ -87,14 +84,15 @@
             this.lblTotalReabertos = new System.Windows.Forms.Label();
             this.lblEmAndamento = new System.Windows.Forms.Label();
             this.lblTotalEmAndamento = new System.Windows.Forms.Label();
-            this.chtResumoStatus = new System.Windows.Forms.DataVisualization.Charting.Chart();
-            this.chtChamadosPorMes = new System.Windows.Forms.DataVisualization.Charting.Chart();
             this.lblAbertos = new System.Windows.Forms.Label();
             this.lblTotalEncerrados = new System.Windows.Forms.Label();
+            this.chtChamadosPorMes = new System.Windows.Forms.DataVisualization.Charting.Chart();
+            this.chtResumoStatus = new System.Windows.Forms.DataVisualization.Charting.Chart();
             this.pnlTodosChamados = new System.Windows.Forms.Panel();
             this.pnlConfiguracoes = new System.Windows.Forms.Panel();
             this.openFileDialog1 = new System.Windows.Forms.OpenFileDialog();
             this.pnlPerfil = new System.Windows.Forms.Panel();
+            this.picPerfilFoto = new System.Windows.Forms.PictureBox();
             this.btnLogout = new System.Windows.Forms.Button();
             this.txtPerfilTelefone = new System.Windows.Forms.TextBox();
             this.txtPerfilEmail = new System.Windows.Forms.TextBox();
@@ -117,18 +115,21 @@
             this.lblemail = new System.Windows.Forms.Label();
             this.lblbnomedousuario = new System.Windows.Forms.Label();
             this.label15 = new System.Windows.Forms.Label();
-            this.lblBoasVindas1 = new System.Windows.Forms.Label();
-            this.ofdFotoPerfil = new System.Windows.Forms.OpenFileDialog();
-            this.pictureBox5 = new System.Windows.Forms.PictureBox();
-            this.pictureBox4 = new System.Windows.Forms.PictureBox();
-            this.pictureBox3 = new System.Windows.Forms.PictureBox();
-            this.pictureBox2 = new System.Windows.Forms.PictureBox();
-            this.pictureBox1 = new System.Windows.Forms.PictureBox();
-            this.picPerfilFoto = new System.Windows.Forms.PictureBox();
             this.pictureBox6 = new System.Windows.Forms.PictureBox();
+            this.lblBoasVindas1 = new System.Windows.Forms.Label();
             this.pictureBox7 = new System.Windows.Forms.PictureBox();
             this.pictureBox8 = new System.Windows.Forms.PictureBox();
-            this.pictureEscolhaArquivo = new System.Windows.Forms.PictureBox();
+            this.ofdFotoPerfil = new System.Windows.Forms.OpenFileDialog();
+            this.colId = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.Coltitulo = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colprioridade = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colcategoria = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colstatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.coldata = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colempresa = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colsolicitante = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colAtribuirBotao = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colAtribuirCombo = new System.Windows.Forms.DataGridViewComboBoxColumn();
             this.btnAbrirChamado = new RoundedButton();
             this.btnConfiguracoes = new RoundedButton();
             this.roundedButton1 = new RoundedButton();
@@ -137,25 +138,25 @@
             ((System.ComponentModel.ISupportInitialize)(this.dgvNovosChamados)).BeginInit();
             this.pnlAbrirChamado.SuspendLayout();
             this.panel4.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.pictureEscolhaArquivo)).BeginInit();
             this.panel6.SuspendLayout();
             this.panel3.SuspendLayout();
             this.panel2.SuspendLayout();
             this.pnlHeader.SuspendLayout();
-            this.panel1.SuspendLayout();
-            this.pnlRelatorios.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.chtResumoStatus)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.chtChamadosPorMes)).BeginInit();
-            this.pnlPerfil.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox5)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox4)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
+            this.panel1.SuspendLayout();
+            this.pnlRelatorios.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.chtChamadosPorMes)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.chtResumoStatus)).BeginInit();
+            this.pnlPerfil.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picPerfilFoto)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox7)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox8)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pictureEscolhaArquivo)).BeginInit();
             this.SuspendLayout();
             // 
             // pnlDashboard
@@ -228,7 +229,8 @@
             this.coldata,
             this.colempresa,
             this.colsolicitante,
-            this.colatribuicao});
+            this.colAtribuirBotao,
+            this.colAtribuirCombo});
             dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle1.BackColor = System.Drawing.SystemColors.Window;
             dataGridViewCellStyle1.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
@@ -240,94 +242,13 @@
             this.dgvNovosChamados.DefaultCellStyle = dataGridViewCellStyle1;
             this.dgvNovosChamados.Location = new System.Drawing.Point(25, 100);
             this.dgvNovosChamados.Name = "dgvNovosChamados";
-            this.dgvNovosChamados.ReadOnly = true;
             this.dgvNovosChamados.RowHeadersWidth = 51;
             this.dgvNovosChamados.Size = new System.Drawing.Size(1875, 485);
             this.dgvNovosChamados.TabIndex = 30;
             this.dgvNovosChamados.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvNovosChamados_CellClick);
             this.dgvNovosChamados.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvNovosChamados_CellContentClick);
             this.dgvNovosChamados.CellPainting += new System.Windows.Forms.DataGridViewCellPaintingEventHandler(this.dgvNovosChamados_CellPainting);
-            // 
-            // colId
-            // 
-            this.colId.DataPropertyName = "ID";
-            this.colId.FillWeight = 25.04571F;
-            this.colId.HeaderText = "ID";
-            this.colId.MinimumWidth = 6;
-            this.colId.Name = "colId";
-            this.colId.ReadOnly = true;
-            // 
-            // Coltitulo
-            // 
-            this.Coltitulo.DataPropertyName = "Titulo";
-            this.Coltitulo.FillWeight = 22.56722F;
-            this.Coltitulo.HeaderText = "Título";
-            this.Coltitulo.MinimumWidth = 6;
-            this.Coltitulo.Name = "Coltitulo";
-            this.Coltitulo.ReadOnly = true;
-            // 
-            // colprioridade
-            // 
-            this.colprioridade.DataPropertyName = "Prioridade";
-            this.colprioridade.FillWeight = 22.56722F;
-            this.colprioridade.HeaderText = "Prioridade";
-            this.colprioridade.MinimumWidth = 6;
-            this.colprioridade.Name = "colprioridade";
-            this.colprioridade.ReadOnly = true;
-            // 
-            // colcategoria
-            // 
-            this.colcategoria.DataPropertyName = "Categoria";
-            this.colcategoria.FillWeight = 22.56722F;
-            this.colcategoria.HeaderText = "Categoria";
-            this.colcategoria.MinimumWidth = 6;
-            this.colcategoria.Name = "colcategoria";
-            this.colcategoria.ReadOnly = true;
-            // 
-            // colstatus
-            // 
-            this.colstatus.DataPropertyName = "Status";
-            this.colstatus.FillWeight = 22.56722F;
-            this.colstatus.HeaderText = "Status";
-            this.colstatus.MinimumWidth = 6;
-            this.colstatus.Name = "colstatus";
-            this.colstatus.ReadOnly = true;
-            // 
-            // coldata
-            // 
-            this.coldata.DataPropertyName = "DataCriacao";
-            this.coldata.FillWeight = 22.56722F;
-            this.coldata.HeaderText = "Data";
-            this.coldata.MinimumWidth = 6;
-            this.coldata.Name = "coldata";
-            this.coldata.ReadOnly = true;
-            // 
-            // colempresa
-            // 
-            this.colempresa.DataPropertyName = "NomeEmpresa";
-            this.colempresa.FillWeight = 22.56722F;
-            this.colempresa.HeaderText = "Empresa";
-            this.colempresa.MinimumWidth = 6;
-            this.colempresa.Name = "colempresa";
-            this.colempresa.ReadOnly = true;
-            // 
-            // colsolicitante
-            // 
-            this.colsolicitante.DataPropertyName = "Solicitante";
-            this.colsolicitante.FillWeight = 22.56722F;
-            this.colsolicitante.HeaderText = "Solicitante";
-            this.colsolicitante.MinimumWidth = 6;
-            this.colsolicitante.Name = "colsolicitante";
-            this.colsolicitante.ReadOnly = true;
-            // 
-            // colatribuicao
-            // 
-            this.colatribuicao.DataPropertyName = "Atribuição";
-            this.colatribuicao.FillWeight = 22.56722F;
-            this.colatribuicao.HeaderText = "Atribuição";
-            this.colatribuicao.MinimumWidth = 6;
-            this.colatribuicao.Name = "colatribuicao";
-            this.colatribuicao.ReadOnly = true;
+            this.dgvNovosChamados.CellValueChanged += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvNovosChamados_CellValueChanged);
             // 
             // pnlAbrirChamado
             // 
@@ -418,6 +339,18 @@
             this.textBox4.Size = new System.Drawing.Size(766, 26);
             this.textBox4.TabIndex = 2;
             this.textBox4.TextChanged += new System.EventHandler(this.textBox4_TextChanged);
+            // 
+            // pictureEscolhaArquivo
+            // 
+            this.pictureEscolhaArquivo.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.pictureEscolhaArquivo.Image = global::SistemaLogin.Properties.Resources.mais__2_;
+            this.pictureEscolhaArquivo.Location = new System.Drawing.Point(1004, 635);
+            this.pictureEscolhaArquivo.Name = "pictureEscolhaArquivo";
+            this.pictureEscolhaArquivo.Size = new System.Drawing.Size(40, 40);
+            this.pictureEscolhaArquivo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureEscolhaArquivo.TabIndex = 12;
+            this.pictureEscolhaArquivo.TabStop = false;
+            this.pictureEscolhaArquivo.Click += new System.EventHandler(this.pictureEscolhaArquivo_Click);
             // 
             // label12
             // 
@@ -631,6 +564,19 @@
             this.pnlHeader.Size = new System.Drawing.Size(1924, 52);
             this.pnlHeader.TabIndex = 33;
             // 
+            // pictureBox5
+            // 
+            this.pictureBox5.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.pictureBox5.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.pictureBox5.Image = global::SistemaLogin.Properties.Resources.perfil_do_usuario;
+            this.pictureBox5.Location = new System.Drawing.Point(1873, 9);
+            this.pictureBox5.Name = "pictureBox5";
+            this.pictureBox5.Size = new System.Drawing.Size(27, 33);
+            this.pictureBox5.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureBox5.TabIndex = 45;
+            this.pictureBox5.TabStop = false;
+            this.pictureBox5.Click += new System.EventHandler(this.pictureBox5_Click);
+            // 
             // lblBoasVindas
             // 
             this.lblBoasVindas.BackColor = System.Drawing.SystemColors.MenuHighlight;
@@ -642,6 +588,44 @@
             this.lblBoasVindas.TabIndex = 43;
             this.lblBoasVindas.Text = "Olá, (Nome)";
             this.lblBoasVindas.Click += new System.EventHandler(this.lblBoasVindas_Click);
+            // 
+            // pictureBox4
+            // 
+            this.pictureBox4.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.pictureBox4.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.pictureBox4.Image = global::SistemaLogin.Properties.Resources.sino__1_;
+            this.pictureBox4.Location = new System.Drawing.Point(1537, 13);
+            this.pictureBox4.Name = "pictureBox4";
+            this.pictureBox4.Size = new System.Drawing.Size(29, 33);
+            this.pictureBox4.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureBox4.TabIndex = 42;
+            this.pictureBox4.TabStop = false;
+            // 
+            // pictureBox3
+            // 
+            this.pictureBox3.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.pictureBox3.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.pictureBox3.Image = global::SistemaLogin.Properties.Resources.mais__button_;
+            this.pictureBox3.Location = new System.Drawing.Point(1232, 17);
+            this.pictureBox3.Name = "pictureBox3";
+            this.pictureBox3.Size = new System.Drawing.Size(24, 24);
+            this.pictureBox3.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureBox3.TabIndex = 41;
+            this.pictureBox3.TabStop = false;
+            this.pictureBox3.Click += new System.EventHandler(this.pictureBox3_Click);
+            // 
+            // pictureBox2
+            // 
+            this.pictureBox2.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.pictureBox2.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.pictureBox2.Image = global::SistemaLogin.Properties.Resources.engrenagem__1_;
+            this.pictureBox2.Location = new System.Drawing.Point(1050, 17);
+            this.pictureBox2.Name = "pictureBox2";
+            this.pictureBox2.Size = new System.Drawing.Size(21, 24);
+            this.pictureBox2.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureBox2.TabIndex = 39;
+            this.pictureBox2.TabStop = false;
+            this.pictureBox2.Click += new System.EventHandler(this.pictureBox2_Click);
             // 
             // label5
             // 
@@ -693,6 +677,17 @@
             this.label2.TabIndex = 34;
             this.label2.Text = "SolveIT";
             // 
+            // pictureBox1
+            // 
+            this.pictureBox1.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.pictureBox1.Image = global::SistemaLogin.Properties.Resources.logo_azul_fundo;
+            this.pictureBox1.Location = new System.Drawing.Point(25, 0);
+            this.pictureBox1.Name = "pictureBox1";
+            this.pictureBox1.Size = new System.Drawing.Size(53, 52);
+            this.pictureBox1.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureBox1.TabIndex = 33;
+            this.pictureBox1.TabStop = false;
+            // 
             // panel1
             // 
             this.panel1.BackColor = System.Drawing.SystemColors.MenuHighlight;
@@ -712,10 +707,10 @@
             this.pnlRelatorios.Controls.Add(this.lblTotalReabertos);
             this.pnlRelatorios.Controls.Add(this.lblEmAndamento);
             this.pnlRelatorios.Controls.Add(this.lblTotalEmAndamento);
-            this.pnlRelatorios.Controls.Add(this.chtResumoStatus);
-            this.pnlRelatorios.Controls.Add(this.chtChamadosPorMes);
             this.pnlRelatorios.Controls.Add(this.lblAbertos);
             this.pnlRelatorios.Controls.Add(this.lblTotalEncerrados);
+            this.pnlRelatorios.Controls.Add(this.chtChamadosPorMes);
+            this.pnlRelatorios.Controls.Add(this.chtResumoStatus);
             this.pnlRelatorios.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlRelatorios.Location = new System.Drawing.Point(0, 0);
             this.pnlRelatorios.Name = "pnlRelatorios";
@@ -783,43 +778,6 @@
             this.lblTotalEmAndamento.TabIndex = 14;
             this.lblTotalEmAndamento.Text = "0";
             // 
-            // chtResumoStatus
-            // 
-            chartArea1.Name = "Resumo Status";
-            this.chtResumoStatus.ChartAreas.Add(chartArea1);
-            legend1.Name = "Legend1";
-            this.chtResumoStatus.Legends.Add(legend1);
-            this.chtResumoStatus.Location = new System.Drawing.Point(858, 312);
-            this.chtResumoStatus.Margin = new System.Windows.Forms.Padding(2);
-            this.chtResumoStatus.Name = "chtResumoStatus";
-            this.chtResumoStatus.Palette = System.Windows.Forms.DataVisualization.Charting.ChartColorPalette.Pastel;
-            series1.ChartArea = "Resumo Status";
-            series1.ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Pie;
-            series1.Legend = "Legend1";
-            series1.Name = "Series1";
-            this.chtResumoStatus.Series.Add(series1);
-            this.chtResumoStatus.Size = new System.Drawing.Size(225, 244);
-            this.chtResumoStatus.TabIndex = 13;
-            this.chtResumoStatus.Text = "Resumo Status";
-            // 
-            // chtChamadosPorMes
-            // 
-            chartArea2.Name = "ChartArea1";
-            this.chtChamadosPorMes.ChartAreas.Add(chartArea2);
-            legend2.Name = "Legend1";
-            this.chtChamadosPorMes.Legends.Add(legend2);
-            this.chtChamadosPorMes.Location = new System.Drawing.Point(66, 254);
-            this.chtChamadosPorMes.Margin = new System.Windows.Forms.Padding(2);
-            this.chtChamadosPorMes.Name = "chtChamadosPorMes";
-            series2.ChartArea = "ChartArea1";
-            series2.ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Line;
-            series2.Legend = "Legend1";
-            series2.Name = "Chamados por Mês";
-            this.chtChamadosPorMes.Series.Add(series2);
-            this.chtChamadosPorMes.Size = new System.Drawing.Size(670, 328);
-            this.chtChamadosPorMes.TabIndex = 12;
-            this.chtChamadosPorMes.Text = "Chamados Por Mês";
-            // 
             // lblAbertos
             // 
             this.lblAbertos.AutoSize = true;
@@ -840,6 +798,43 @@
             this.lblTotalEncerrados.Size = new System.Drawing.Size(13, 13);
             this.lblTotalEncerrados.TabIndex = 10;
             this.lblTotalEncerrados.Text = "0";
+            // 
+            // chtChamadosPorMes
+            // 
+            chartArea1.Name = "ChartArea1";
+            this.chtChamadosPorMes.ChartAreas.Add(chartArea1);
+            legend1.Name = "Legend1";
+            this.chtChamadosPorMes.Legends.Add(legend1);
+            this.chtChamadosPorMes.Location = new System.Drawing.Point(66, 254);
+            this.chtChamadosPorMes.Margin = new System.Windows.Forms.Padding(2);
+            this.chtChamadosPorMes.Name = "chtChamadosPorMes";
+            series1.ChartArea = "ChartArea1";
+            series1.ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Line;
+            series1.Legend = "Legend1";
+            series1.Name = "Chamados por Mês";
+            this.chtChamadosPorMes.Series.Add(series1);
+            this.chtChamadosPorMes.Size = new System.Drawing.Size(670, 328);
+            this.chtChamadosPorMes.TabIndex = 12;
+            this.chtChamadosPorMes.Text = "Chamados Por Mês";
+            // 
+            // chtResumoStatus
+            // 
+            chartArea2.Name = "Resumo Status";
+            this.chtResumoStatus.ChartAreas.Add(chartArea2);
+            legend2.Name = "Legend1";
+            this.chtResumoStatus.Legends.Add(legend2);
+            this.chtResumoStatus.Location = new System.Drawing.Point(858, 312);
+            this.chtResumoStatus.Margin = new System.Windows.Forms.Padding(2);
+            this.chtResumoStatus.Name = "chtResumoStatus";
+            this.chtResumoStatus.Palette = System.Windows.Forms.DataVisualization.Charting.ChartColorPalette.Pastel;
+            series2.ChartArea = "Resumo Status";
+            series2.ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Pie;
+            series2.Legend = "Legend1";
+            series2.Name = "Series1";
+            this.chtResumoStatus.Series.Add(series2);
+            this.chtResumoStatus.Size = new System.Drawing.Size(225, 244);
+            this.chtResumoStatus.TabIndex = 13;
+            this.chtResumoStatus.Text = "Resumo Status";
             // 
             // pnlTodosChamados
             // 
@@ -898,6 +893,18 @@
             this.pnlPerfil.Size = new System.Drawing.Size(1911, 1016);
             this.pnlPerfil.TabIndex = 35;
             this.pnlPerfil.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlPerfil_Paint);
+            // 
+            // picPerfilFoto
+            // 
+            this.picPerfilFoto.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.picPerfilFoto.Location = new System.Drawing.Point(66, 128);
+            this.picPerfilFoto.Margin = new System.Windows.Forms.Padding(2);
+            this.picPerfilFoto.Name = "picPerfilFoto";
+            this.picPerfilFoto.Size = new System.Drawing.Size(203, 191);
+            this.picPerfilFoto.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.picPerfilFoto.TabIndex = 22;
+            this.picPerfilFoto.TabStop = false;
+            this.picPerfilFoto.Click += new System.EventHandler(this.picPerfilFoto_Click);
             // 
             // btnLogout
             // 
@@ -1141,6 +1148,16 @@
             this.label15.TabIndex = 2;
             this.label15.Text = "Meu Perfil";
             // 
+            // pictureBox6
+            // 
+            this.pictureBox6.Image = global::SistemaLogin.Properties.Resources.do_utilizador__2_;
+            this.pictureBox6.Location = new System.Drawing.Point(25, 67);
+            this.pictureBox6.Name = "pictureBox6";
+            this.pictureBox6.Size = new System.Drawing.Size(30, 30);
+            this.pictureBox6.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.pictureBox6.TabIndex = 1;
+            this.pictureBox6.TabStop = false;
+            // 
             // lblBoasVindas1
             // 
             this.lblBoasVindas1.Font = new System.Drawing.Font("Nirmala UI", 15.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
@@ -1151,95 +1168,6 @@
             this.lblBoasVindas1.TabIndex = 0;
             this.lblBoasVindas1.Text = "seu nome";
             this.lblBoasVindas1.Click += new System.EventHandler(this.lblBoasVindas1_Click);
-            // 
-            // ofdFotoPerfil
-            // 
-            this.ofdFotoPerfil.FileName = "openFileDialog2";
-            this.ofdFotoPerfil.Filter = "Arquivos de Imagem|*.jpg;*.jpeg;*.png;*.bmp";
-            // 
-            // pictureBox5
-            // 
-            this.pictureBox5.BackColor = System.Drawing.SystemColors.MenuHighlight;
-            this.pictureBox5.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.pictureBox5.Image = global::SistemaLogin.Properties.Resources.perfil_do_usuario;
-            this.pictureBox5.Location = new System.Drawing.Point(1873, 9);
-            this.pictureBox5.Name = "pictureBox5";
-            this.pictureBox5.Size = new System.Drawing.Size(27, 33);
-            this.pictureBox5.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox5.TabIndex = 45;
-            this.pictureBox5.TabStop = false;
-            this.pictureBox5.Click += new System.EventHandler(this.pictureBox5_Click);
-            // 
-            // pictureBox4
-            // 
-            this.pictureBox4.BackColor = System.Drawing.SystemColors.MenuHighlight;
-            this.pictureBox4.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.pictureBox4.Image = global::SistemaLogin.Properties.Resources.sino__1_;
-            this.pictureBox4.Location = new System.Drawing.Point(1537, 13);
-            this.pictureBox4.Name = "pictureBox4";
-            this.pictureBox4.Size = new System.Drawing.Size(29, 33);
-            this.pictureBox4.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox4.TabIndex = 42;
-            this.pictureBox4.TabStop = false;
-            // 
-            // pictureBox3
-            // 
-            this.pictureBox3.BackColor = System.Drawing.SystemColors.MenuHighlight;
-            this.pictureBox3.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.pictureBox3.Image = global::SistemaLogin.Properties.Resources.mais__button_;
-            this.pictureBox3.Location = new System.Drawing.Point(1232, 17);
-            this.pictureBox3.Name = "pictureBox3";
-            this.pictureBox3.Size = new System.Drawing.Size(24, 24);
-            this.pictureBox3.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox3.TabIndex = 41;
-            this.pictureBox3.TabStop = false;
-            this.pictureBox3.Click += new System.EventHandler(this.pictureBox3_Click);
-            // 
-            // pictureBox2
-            // 
-            this.pictureBox2.BackColor = System.Drawing.SystemColors.MenuHighlight;
-            this.pictureBox2.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.pictureBox2.Image = global::SistemaLogin.Properties.Resources.engrenagem__1_;
-            this.pictureBox2.Location = new System.Drawing.Point(1050, 17);
-            this.pictureBox2.Name = "pictureBox2";
-            this.pictureBox2.Size = new System.Drawing.Size(21, 24);
-            this.pictureBox2.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox2.TabIndex = 39;
-            this.pictureBox2.TabStop = false;
-            this.pictureBox2.Click += new System.EventHandler(this.pictureBox2_Click);
-            // 
-            // pictureBox1
-            // 
-            this.pictureBox1.BackColor = System.Drawing.SystemColors.MenuHighlight;
-            this.pictureBox1.Image = global::SistemaLogin.Properties.Resources.logo_azul_fundo;
-            this.pictureBox1.Location = new System.Drawing.Point(25, 0);
-            this.pictureBox1.Name = "pictureBox1";
-            this.pictureBox1.Size = new System.Drawing.Size(53, 52);
-            this.pictureBox1.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox1.TabIndex = 33;
-            this.pictureBox1.TabStop = false;
-            // 
-            // picPerfilFoto
-            // 
-            this.picPerfilFoto.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.picPerfilFoto.Location = new System.Drawing.Point(66, 128);
-            this.picPerfilFoto.Margin = new System.Windows.Forms.Padding(2);
-            this.picPerfilFoto.Name = "picPerfilFoto";
-            this.picPerfilFoto.Size = new System.Drawing.Size(203, 191);
-            this.picPerfilFoto.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.picPerfilFoto.TabIndex = 22;
-            this.picPerfilFoto.TabStop = false;
-            this.picPerfilFoto.Click += new System.EventHandler(this.picPerfilFoto_Click);
-            // 
-            // pictureBox6
-            // 
-            this.pictureBox6.Image = global::SistemaLogin.Properties.Resources.do_utilizador__2_;
-            this.pictureBox6.Location = new System.Drawing.Point(25, 67);
-            this.pictureBox6.Name = "pictureBox6";
-            this.pictureBox6.Size = new System.Drawing.Size(30, 30);
-            this.pictureBox6.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBox6.TabIndex = 1;
-            this.pictureBox6.TabStop = false;
             // 
             // pictureBox7
             // 
@@ -1261,17 +1189,106 @@
             this.pictureBox8.TabIndex = 23;
             this.pictureBox8.TabStop = false;
             // 
-            // pictureEscolhaArquivo
+            // ofdFotoPerfil
             // 
-            this.pictureEscolhaArquivo.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.pictureEscolhaArquivo.Image = global::SistemaLogin.Properties.Resources.mais__2_;
-            this.pictureEscolhaArquivo.Location = new System.Drawing.Point(1004, 635);
-            this.pictureEscolhaArquivo.Name = "pictureEscolhaArquivo";
-            this.pictureEscolhaArquivo.Size = new System.Drawing.Size(40, 40);
-            this.pictureEscolhaArquivo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureEscolhaArquivo.TabIndex = 12;
-            this.pictureEscolhaArquivo.TabStop = false;
-            this.pictureEscolhaArquivo.Click += new System.EventHandler(this.pictureEscolhaArquivo_Click);
+            this.ofdFotoPerfil.FileName = "openFileDialog2";
+            this.ofdFotoPerfil.Filter = "Arquivos de Imagem|*.jpg;*.jpeg;*.png;*.bmp";
+            // 
+            // colId
+            // 
+            this.colId.DataPropertyName = "ID";
+            this.colId.FillWeight = 25.04571F;
+            this.colId.HeaderText = "ID";
+            this.colId.MinimumWidth = 6;
+            this.colId.Name = "colId";
+            this.colId.ReadOnly = true;
+            // 
+            // Coltitulo
+            // 
+            this.Coltitulo.DataPropertyName = "Titulo";
+            this.Coltitulo.FillWeight = 22.56722F;
+            this.Coltitulo.HeaderText = "Título";
+            this.Coltitulo.MinimumWidth = 6;
+            this.Coltitulo.Name = "Coltitulo";
+            this.Coltitulo.ReadOnly = true;
+            // 
+            // colprioridade
+            // 
+            this.colprioridade.DataPropertyName = "Prioridade";
+            this.colprioridade.FillWeight = 22.56722F;
+            this.colprioridade.HeaderText = "Prioridade";
+            this.colprioridade.MinimumWidth = 6;
+            this.colprioridade.Name = "colprioridade";
+            this.colprioridade.ReadOnly = true;
+            // 
+            // colcategoria
+            // 
+            this.colcategoria.DataPropertyName = "Categoria";
+            this.colcategoria.FillWeight = 22.56722F;
+            this.colcategoria.HeaderText = "Categoria";
+            this.colcategoria.MinimumWidth = 6;
+            this.colcategoria.Name = "colcategoria";
+            this.colcategoria.ReadOnly = true;
+            // 
+            // colstatus
+            // 
+            this.colstatus.DataPropertyName = "Status";
+            this.colstatus.FillWeight = 22.56722F;
+            this.colstatus.HeaderText = "Status";
+            this.colstatus.MinimumWidth = 6;
+            this.colstatus.Name = "colstatus";
+            this.colstatus.ReadOnly = true;
+            // 
+            // coldata
+            // 
+            this.coldata.DataPropertyName = "DataCriacao";
+            this.coldata.FillWeight = 22.56722F;
+            this.coldata.HeaderText = "Data";
+            this.coldata.MinimumWidth = 6;
+            this.coldata.Name = "coldata";
+            this.coldata.ReadOnly = true;
+            // 
+            // colempresa
+            // 
+            this.colempresa.DataPropertyName = "NomeEmpresa";
+            this.colempresa.FillWeight = 22.56722F;
+            this.colempresa.HeaderText = "Empresa";
+            this.colempresa.MinimumWidth = 6;
+            this.colempresa.Name = "colempresa";
+            this.colempresa.ReadOnly = true;
+            // 
+            // colsolicitante
+            // 
+            this.colsolicitante.DataPropertyName = "Solicitante";
+            this.colsolicitante.FillWeight = 22.56722F;
+            this.colsolicitante.HeaderText = "Solicitante";
+            this.colsolicitante.MinimumWidth = 6;
+            this.colsolicitante.Name = "colsolicitante";
+            this.colsolicitante.ReadOnly = true;
+            // 
+            // colAtribuirBotao
+            // 
+            this.colAtribuirBotao.DataPropertyName = "Atribuição";
+            this.colAtribuirBotao.FillWeight = 22.56722F;
+            this.colAtribuirBotao.HeaderText = "Atribuição";
+            this.colAtribuirBotao.MinimumWidth = 6;
+            this.colAtribuirBotao.Name = "colAtribuirBotao";
+            this.colAtribuirBotao.ReadOnly = true;
+            this.colAtribuirBotao.Visible = false;
+            // 
+            // colAtribuirCombo
+            // 
+            this.colAtribuirCombo.HeaderText = "Atribuição";
+            this.colAtribuirCombo.Items.AddRange(new object[] {
+            "Adelia",
+            "Gabriela",
+            "Jamille",
+            "Isabela",
+            "Paulo",
+            "Rone",
+            "Murilo"});
+            this.colAtribuirCombo.Name = "colAtribuirCombo";
+            this.colAtribuirCombo.Visible = false;
             // 
             // btnAbrirChamado
             // 
@@ -1343,6 +1360,7 @@
             this.pnlAbrirChamado.PerformLayout();
             this.panel4.ResumeLayout(false);
             this.panel4.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.pictureEscolhaArquivo)).EndInit();
             this.panel6.ResumeLayout(false);
             this.panel6.PerformLayout();
             this.panel3.ResumeLayout(false);
@@ -1350,23 +1368,22 @@
             this.panel2.ResumeLayout(false);
             this.panel2.PerformLayout();
             this.pnlHeader.ResumeLayout(false);
-            this.panel1.ResumeLayout(false);
-            this.pnlRelatorios.ResumeLayout(false);
-            this.pnlRelatorios.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.chtResumoStatus)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.chtChamadosPorMes)).EndInit();
-            this.pnlPerfil.ResumeLayout(false);
-            this.pnlPerfil.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox5)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox4)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
+            this.panel1.ResumeLayout(false);
+            this.pnlRelatorios.ResumeLayout(false);
+            this.pnlRelatorios.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.chtChamadosPorMes)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.chtResumoStatus)).EndInit();
+            this.pnlPerfil.ResumeLayout(false);
+            this.pnlPerfil.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picPerfilFoto)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox7)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox8)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.pictureEscolhaArquivo)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -1416,15 +1433,6 @@
         private System.Windows.Forms.Panel pnlConfiguracoes;
         private System.Windows.Forms.OpenFileDialog openFileDialog1;
         private System.Windows.Forms.Label lblarquivo;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colId;
-        private System.Windows.Forms.DataGridViewTextBoxColumn Coltitulo;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colprioridade;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colcategoria;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colstatus;
-        private System.Windows.Forms.DataGridViewTextBoxColumn coldata;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colempresa;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colsolicitante;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colatribuicao;
         private System.Windows.Forms.Label label13;
         private System.Windows.Forms.DataGridView dgvChamadosAtribuidos;
         private System.Windows.Forms.Label label14;
@@ -1469,5 +1477,15 @@
         private System.Windows.Forms.Label label16;
         private System.Windows.Forms.Label lblEncerrados;
         private System.Windows.Forms.PictureBox pictureBox8;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colId;
+        private System.Windows.Forms.DataGridViewTextBoxColumn Coltitulo;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colprioridade;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colcategoria;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colstatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn coldata;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colempresa;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colsolicitante;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colAtribuirBotao;
+        private System.Windows.Forms.DataGridViewComboBoxColumn colAtribuirCombo;
     }
 }
