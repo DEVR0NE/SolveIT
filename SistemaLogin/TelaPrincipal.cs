@@ -1,15 +1,17 @@
-﻿using System;
+﻿using SistemaLogin.Data;
+using SistemaLogin.Properties; // Para acessar as Configurações (Settings)
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.IO; // Necessário para converter a imagem em bytes
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using SistemaLogin.Data;
-using SistemaLogin.Properties; // Para acessar as Configurações (Settings)
-using System.IO; // Necessário para converter a imagem em bytes
+using System.Windows.Forms.DataVisualization.Charting;
+
 
 namespace SistemaLogin
 {
@@ -64,35 +66,56 @@ namespace SistemaLogin
             CarregarChamadosNovos();
             CarregarChamadosAtribuidos();
 
+            // [CORREÇÃO] Carrega as DUAS tabelas
+            CarregarChamadosDashboard();
+
             // 6. Configura os placeholders
             SetupAbrirChamadoPlaceholders();
             SetupPerfilPlaceholders();
         }
 
         // [CORREÇÃO] Método renomeado de "CarregarChamados" para "CarregarChamadosNovos"
-        private void CarregarChamadosNovos()
+        private void CarregarChamados()
         {
+
             try
             {
-                // Corrigido para chamar o novo método do Database.cs
-                dgvNovosChamados.DataSource = Database.BuscarChamadosNovos();
+                // 1. CHAMA AS DUAS FUNÇÕES SEPARADAS DO BANCO DE DADOS
+                DataTable chamadosNovosDT = Database.BuscarChamadosNovos();
+                DataTable chamadosAtribuidosDT = Database.BuscarChamadosAtribuidos();
+
+                // 2. CONVERTE OS DADOS E PREENCHE OS DOIS GRIDS
+                this.dgvNovosChamados.DataSource = Database.ConverterDataTableParaLista(chamadosNovosDT);
+                this.dgvChamadosAtribuidos.DataSource = Database.ConverterDataTableParaLista(chamadosAtribuidosDT);
+
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erro ao carregar os chamados do banco de dados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Erro ao carregar os dados no Dashboard: " + ex.Message, "Erro Crítico", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-
-        // MÉTODO NOVO PARA A TABELA 2 (como você já tinha feito)
-        private void CarregarChamadosAtribuidos()
+        private void CarregarChamadosDashboard()
         {
             try
             {
-                dgvChamadosAtribuidos.DataSource = Database.BuscarChamadosAtribuidos();
+                // 1. CHAMA AS DUAS FUNÇÕES SEPARADAS DO BANCO DE DADOS
+                DataTable chamadosNovosDT = Database.BuscarChamadosNovos();
+                DataTable chamadosAtribuidosDT = Database.BuscarChamadosAtribuidos();
+
+                // 2. CONVERTE OS DADOS PARA O SEU FORMATO LIST<CHAMADO> (USANDO O TRADUTOR)
+                List<Chamado> novosChamados = Database.ConverterDataTableParaLista(chamadosNovosDT);
+                List<Chamado> chamadosAtribuidos = Database.ConverterDataTableParaLista(chamadosAtribuidosDT);
+
+                // 3. PREENCHE AS TABELAS
+                this.dgvNovosChamados.DataSource = novosChamados;
+                this.dgvChamadosAtribuidos.DataSource = chamadosAtribuidos;
+
+                // VERIFICAÇÃO DE DADOS (OPCIONAL: REMOVER DEPOIS)
+                // MessageBox.Show($"Novos Chamados: {novosChamados.Count} | Atribuídos: {chamadosAtribuidos.Count}");
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erro ao carregar os chamados atribuídos: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Erro ao carregar o Dashboard: " + ex.Message, "Erro Crítico", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -123,8 +146,8 @@ namespace SistemaLogin
             MostrarPainel(pnlDashboard);
 
             // [CORREÇÃO] Atualiza as DUAS tabelas ao voltar para a Home
-            CarregarChamadosNovos();
-            CarregarChamadosAtribuidos();
+            CarregarChamados();
+            CarregarChamados();
         }
 
         // Botão Todos os Chamados (label4)
@@ -135,9 +158,61 @@ namespace SistemaLogin
         }
         private void label5_Click(object sender, EventArgs e)
         {
-            MostrarPainel(pnlRelatorios); // O pnlRelatorios é o único que fica visível
-            RelatoriosForm relatoriosForm = new RelatoriosForm();
-            relatoriosForm.Show();
+            MostrarPainel(pnlRelatorios); // Mostra o painel de Relatórios
+            CarregarRelatoriosDashboard(); // Chama o método que preenche os dados
+        }
+        private void CarregarRelatoriosDashboard()
+        {
+
+            // 1. BUSCA E CONVERTE OS DADOS DO BANCO
+            // [CORREÇÃO] AQUI ESTAVA O ERRO. MUDAMOS PARA O MÉTODO CORRETO:
+            DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
+
+            // A função ConverterDataTableParaLista está na classe Database
+            List<Chamado> todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
+
+            // 2. CALCULA AS CONTAGENS USANDO LINQ
+            int abertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "aberto");
+            int emAndamento = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "em andamento");
+            int reabertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "reaberto");
+            int encerrados = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "encerrado");
+
+            // 3. ATUALIZA OS LABELS DE RESUMO (Substitua os nomes pelos seus, ex: lblTotalAberto)
+
+            lblTotalAbertos.Text = abertos.ToString();
+            lblTotalEmAndamento.Text = emAndamento.ToString();
+            lblTotalReabertos.Text = reabertos.ToString();
+            lblTotalEncerrados.Text = encerrados.ToString();
+
+
+            // 4. CRIAR O GRÁFICO DE PIZZA (RESUMO DE STATUS)
+            string nomeSeriePizza = "Status";
+            chtResumoStatus.Series.Clear();
+            chtResumoStatus.Series.Add(nomeSeriePizza);
+            chtResumoStatus.Series[nomeSeriePizza].ChartType = SeriesChartType.Pie;
+
+            if (abertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Aberto", abertos);
+            if (emAndamento > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Em Andamento", emAndamento);
+            if (reabertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Reaberto", reabertos);
+            if (encerrados > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Encerrado", encerrados);
+
+            // 5. CRIAR O GRÁFICO DE LINHAS (CHAMADOS POR MÊS)
+            string nomeSerieLinha = "Chamados";
+            chtChamadosPorMes.Series.Clear();
+            chtChamadosPorMes.Series.Add(nomeSerieLinha);
+            chtChamadosPorMes.Series[nomeSerieLinha].ChartType = SeriesChartType.Line;
+
+            var chamadosPorMes = todosOsChamados
+                .Where(c => c.Data != DateTime.MinValue)
+                .GroupBy(c => c.Data.ToString("MMM/yy"))
+                .OrderBy(g => g.Min(c => c.Data))
+                .Select(g => new { Mes = g.Key, Contagem = g.Count() })
+                .ToList();
+
+            foreach (var item in chamadosPorMes)
+            {
+                chtChamadosPorMes.Series[nomeSerieLinha].Points.AddXY(item.Mes, item.Contagem);
+            }
         }
 
         // Botão Configurações (btnConfiguracoes)
@@ -218,7 +293,7 @@ namespace SistemaLogin
                 LimparCamposAbrirChamado();
 
                 // [CORREÇÃO] Atualiza a tabela de novos chamados
-                CarregarChamadosNovos();
+                CarregarChamadosDashboard();
 
                 MostrarPainel(pnlDashboard); // Volta para a Home
             }
@@ -388,7 +463,60 @@ namespace SistemaLogin
         private void panel2_Paint(object sender, PaintEventArgs e) { }
         private void panel3_Paint(object sender, PaintEventArgs e) { }
         private void panel6_Paint(object sender, PaintEventArgs e) { }
-        private void pnlRelatorios_Paint(object sender, PaintEventArgs e) { }
+        private void pnlRelatorios_Paint(object sender, PaintEventArgs e)
+        {
+        
+            {
+                // 1. BUSCA E CONVERTE OS DADOS DO BANCO
+                // [CORREÇÃO] AQUI ESTAVA O ERRO. MUDAMOS PARA O MÉTODO CORRETO:
+                DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
+
+                // A função ConverterDataTableParaLista está na classe Database
+                List<Chamado> todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
+
+                // 2. CALCULA AS CONTAGENS USANDO LINQ
+                int abertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "aberto");
+                int emAndamento = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "em andamento");
+                int reabertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "reaberto");
+                int encerrados = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "encerrado");
+
+                // 3. ATUALIZA OS LABELS DE RESUMO (Substitua os nomes pelos seus, ex: lblTotalAberto)
+                lblTotalAbertos.Text = abertos.ToString();
+                lblTotalEmAndamento.Text = emAndamento.ToString();
+                lblTotalReabertos.Text = reabertos.ToString();
+                lblTotalEncerrados.Text = encerrados.ToString();
+
+                // 4. CRIAR O GRÁFICO DE PIZZA (RESUMO DE STATUS)
+                string nomeSeriePizza = "Status";
+                chtResumoStatus.Series.Clear();
+                chtResumoStatus.Series.Add(nomeSeriePizza);
+                chtResumoStatus.Series[nomeSeriePizza].ChartType = SeriesChartType.Pie;
+
+                if (abertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Aberto", abertos);
+                if (emAndamento > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Em Andamento", emAndamento);
+                if (reabertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Reaberto", reabertos);
+                if (encerrados > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Encerrado", encerrados);
+
+                // 5. CRIAR O GRÁFICO DE LINHAS (CHAMADOS POR MÊS)
+                string nomeSerieLinha = "Chamados";
+                chtChamadosPorMes.Series.Clear();
+                chtChamadosPorMes.Series.Add(nomeSerieLinha);
+                chtChamadosPorMes.Series[nomeSerieLinha].ChartType = SeriesChartType.Line;
+
+                var chamadosPorMes = todosOsChamados
+                    .Where(c => c.Data != DateTime.MinValue)
+                    .GroupBy(c => c.Data.ToString("MMM/yy"))
+                    .OrderBy(g => g.Min(c => c.Data))
+                    .Select(g => new { Mes = g.Key, Contagem = g.Count() })
+                    .ToList();
+
+                foreach (var item in chamadosPorMes)
+                {
+                    chtChamadosPorMes.Series[nomeSerieLinha].Points.AddXY(item.Mes, item.Contagem);
+                }
+            }
+        }
+       
         private void pictureBox2_Click(object sender, EventArgs e) { }
         private void pictureBox3_Click(object sender, EventArgs e) { }
         private void dgvNovosChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
@@ -645,8 +773,7 @@ namespace SistemaLogin
                             Database.AtribuirChamado(idDoChamado, nomeDoAgente);
 
                             // 7. Atualiza as duas tabelas na tela
-                            CarregarChamadosNovos();       // O chamado vai sumir daqui
-                            CarregarChamadosAtribuidos();  // E aparecer aqui
+                            CarregarChamados(); 
                         }
                         catch (Exception ex)
                         {
@@ -701,6 +828,23 @@ namespace SistemaLogin
         private void dgvNovosChamados_CellValueChanged(object sender, DataGridViewCellEventArgs e)
         {
             
+                }
+            }
+        }
+
+        private void label16_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void flowLayoutPanel1_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void chtChamadosPorMes_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }
