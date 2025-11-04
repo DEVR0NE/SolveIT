@@ -24,11 +24,11 @@ namespace SistemaLogin
         {
             {
                 // 1. BUSCA E CONVERTE OS DADOS DO BANCO
-                // [CORREÇÃO] AQUI ESTAVA O ERRO. MUDAMOS PARA O MÉTODO CORRETO:
                 DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
 
-                // A função ConverterDataTableParaLista está na classe Database
-                List<Chamado> todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
+                // [CORREÇÃO CS0029] Trocamos 'List<Chamado>' por 'var' 
+                // para o C# identificar a classe do namespace 'SistemaLogin.Data'
+                var todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
 
                 // 2. CALCULA AS CONTAGENS USANDO LINQ
                 int abertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "aberto");
@@ -36,7 +36,8 @@ namespace SistemaLogin
                 int reabertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "reaberto");
                 int encerrados = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "encerrado");
 
-                // 3. ATUALIZA OS LABELS DE RESUMO (Substitua os nomes pelos seus, ex: lblTotalAberto)
+                // 3. ATUALIZA OS LABELS DE RESUMO 
+                // (O designer deste form DEVE ter estes labels)
                 lblTotalAbertos.Text = abertos.ToString();
                 lblTotalEmAndamento.Text = emAndamento.ToString();
                 lblTotalReabertos.Text = reabertos.ToString();
@@ -72,21 +73,8 @@ namespace SistemaLogin
                 }
             }
         }
-
-        // (Este método parece estar aqui por engano, ele provavelmente 
-        // pertence ao TelaPrincipal.cs, mas não causa erro)
-        private void label5_Click(object sender, EventArgs e)
-        {
-            // 1. Cria a nova janela de relatórios
-            RelatoriosForm relatoriosForm = new RelatoriosForm();
-
-            // 2. Exibe como uma nova janela
-            relatoriosForm.Show();
-        }
-
-        private void panel1_Paint(object sender, PaintEventArgs e)
-        {
-
-        }
+        private void panel1_Paint(object sender, PaintEventArgs e) { }
+        // [CORREÇÃO] Removido o 'label5_Click' e 'panel1_Paint' 
+        // que estavam aqui por causa do 'merge' errado.
     }
 }

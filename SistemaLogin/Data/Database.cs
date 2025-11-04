@@ -20,6 +20,23 @@ namespace SistemaLogin.Data
         public byte[] FotoPerfil { get; set; }
     }
 
+    // [IMPORTANTE] A classe Chamado precisa estar aqui (ou em um arquivo 'Chamado.cs')
+    // DENTRO do namespace 'SistemaLogin.Data' para corrigir o erro CS0029
+    public class Chamado
+    {
+        public int ID { get; set; }
+        public string Titulo { get; set; }
+        public string Descricao { get; set; }
+        public string Prioridade { get; set; }
+        public string Categoria { get; set; }
+        public string Status { get; set; }
+        public DateTime Data { get; set; }
+        public string NomeEmpresa { get; set; }
+        public string Solicitante { get; set; }
+        public string AtribuidoA { get; set; }
+    }
+
+
     internal class Database
     {
         private static string connectionString =
@@ -214,6 +231,7 @@ namespace SistemaLogin.Data
             }
         }
 
+        // 1. MÉTODO PARA TABELA 1 (Novos Chamados)
         public static DataTable BuscarChamadosNovos()
         {
             CriarTabelaChamados();
@@ -222,9 +240,10 @@ namespace SistemaLogin.Data
             {
                 using (var conexao = GetConnection())
                 {
-                    string sql = @"SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA 
-                                   FROM Chamados 
-                                   WHERE AtribuidoA IS NOT NULL 
+                    // --- [CORREÇÃO AQUI] ---
+                    // O seu código antigo estava 'IS NOT NULL'. O correto é 'IS NULL'.
+                    string sql = @"SELECT * FROM Chamados 
+                                   WHERE AtribuidoA IS NULL 
                                    ORDER BY Id DESC";
                     using (var adapter = new SqlDataAdapter(sql, conexao))
                     {
@@ -239,6 +258,7 @@ namespace SistemaLogin.Data
             return dataTable;
         }
 
+        // 2. MÉTODO PARA TABELA 2 (Atribuídos)
         public static DataTable BuscarChamadosAtribuidos()
         {
             CriarTabelaChamados();
@@ -247,8 +267,7 @@ namespace SistemaLogin.Data
             {
                 using (var conexao = GetConnection())
                 {
-                    string sql = @"SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA 
-                                   FROM Chamados 
+                    string sql = @"SELECT * FROM Chamados 
                                    WHERE AtribuidoA IS NOT NULL 
                                    ORDER BY Id DESC";
                     using (var adapter = new SqlDataAdapter(sql, conexao))
@@ -264,7 +283,9 @@ namespace SistemaLogin.Data
             return dataTable;
         }
 
-        public static void AtribuirChamado(int idChamado, string nomeAgente)
+        // 3. MÉTODO PARA O UPDATE (Mover de Tabela 1 para Tabela 2)
+        // [CORREÇÃO] Este é o método de 3 argumentos que o TelaPrincipal.cs precisa
+        public static void AtribuirChamado(int idChamado, string nomeAgente, string novoStatus)
         {
             using (var conexao = GetConnection())
             {
@@ -273,7 +294,7 @@ namespace SistemaLogin.Data
                 using (var comando = new SqlCommand(sql, conexao))
                 {
                     comando.Parameters.AddWithValue("@NomeAgente", nomeAgente);
-                    comando.Parameters.AddWithValue("@NovoStatus", "Em andamento");
+                    comando.Parameters.AddWithValue("@NovoStatus", novoStatus);
                     comando.Parameters.AddWithValue("@IdChamado", idChamado);
                     comando.ExecuteNonQuery();
                 }
@@ -289,9 +310,7 @@ namespace SistemaLogin.Data
             {
                 using (var conexao = GetConnection())
                 {
-                    // Este SQL busca TUDO, sem filtro
-                    string sql = @"SELECT Id, Titulo, Prioridade, Categoria, Status, DataCriacao, NomeEmpresa, Solicitante, AtribuidoA 
-                                   FROM Chamados 
+                    string sql = @"SELECT * FROM Chamados 
                                    ORDER BY Id DESC";
                     using (var adapter = new SqlDataAdapter(sql, conexao))
                     {
@@ -387,6 +406,7 @@ namespace SistemaLogin.Data
                 {
                     ID = Convert.ToInt32(row["Id"]),
                     Titulo = row["Titulo"].ToString(),
+                    Descricao = row["Descricao"].ToString(), // <-- Adicionado
                     Prioridade = row["Prioridade"].ToString(),
                     Categoria = row["Categoria"].ToString(),
                     Status = row["Status"].ToString(),
@@ -399,6 +419,5 @@ namespace SistemaLogin.Data
             }
             return listaChamados;
         }
-
     }
 }
