@@ -4,6 +4,7 @@ using System.Data.SqlClient;
 using System.Security.Cryptography;
 using System.Text;
 using SistemaLogin;
+using SistemaLogin.Data;
 using System.Collections.Generic;
 using System.Windows.Forms;
 
@@ -19,23 +20,6 @@ namespace SistemaLogin.Data
         public DateTime DataCadastro { get; set; }
         public byte[] FotoPerfil { get; set; }
     }
-
-    // [IMPORTANTE] A classe Chamado precisa estar aqui (ou em um arquivo 'Chamado.cs')
-    // DENTRO do namespace 'SistemaLogin.Data' para corrigir o erro CS0029
-    public class Chamado
-    {
-        public int ID { get; set; }
-        public string Titulo { get; set; }
-        public string Descricao { get; set; }
-        public string Prioridade { get; set; }
-        public string Categoria { get; set; }
-        public string Status { get; set; }
-        public DateTime Data { get; set; }
-        public string NomeEmpresa { get; set; }
-        public string Solicitante { get; set; }
-        public string AtribuidoA { get; set; }
-    }
-
 
     internal class Database
     {

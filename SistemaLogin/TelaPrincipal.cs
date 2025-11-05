@@ -10,7 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Windows.Forms.DataVisualization.Charting; // (Necessário se o designer ainda referenciar)
+using System.Windows.Forms.DataVisualization.Charting; 
 
 namespace SistemaLogin
 {
@@ -84,7 +84,7 @@ namespace SistemaLogin
 
                 case "agente":
                     if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = true;
-                    if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false;
+                    if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = true;
                     if (btnConfiguracoes != null) btnConfiguracoes.Visible = false;
                     dgvChamadosAtribuidos.Visible = true;
                     break;
@@ -132,6 +132,57 @@ namespace SistemaLogin
         }
         // --- [FIM DA LÓGICA DE CARREGAMENTO CORRIGIDA] ---
 
+        private void CarregarRelatoriosDashboard()
+        {
+
+            // 1. BUSCA E CONVERTE OS DADOS DO BANCO
+            // [CORREÇÃO] AQUI ESTAVA O ERRO. MUDAMOS PARA O MÉTODO CORRETO:
+            DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
+
+            // A função ConverterDataTableParaLista está na classe Database
+            List<Chamado> todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
+
+            // 2. CALCULA AS CONTAGENS USANDO LINQ
+            int abertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "aberto");
+            int emAndamento = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "em andamento");
+            int reabertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "reaberto");
+            int encerrados = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "encerrado");
+
+            // 3. ATUALIZA OS LABELS DE RESUMO (Substitua os nomes pelos seus, ex: lblTotalAberto)
+
+            lblTotalEmAndamento.Text = emAndamento.ToString();
+            lblTotalReabertos.Text = reabertos.ToString();
+            lblTotalEncerrados.Text = encerrados.ToString();
+
+            // 4. CRIAR O GRÁFICO DE PIZZA (RESUMO DE STATUS)
+            string nomeSeriePizza = "Status";
+            chtResumoStatus.Series.Clear();
+            chtResumoStatus.Series.Add(nomeSeriePizza);
+            chtResumoStatus.Series[nomeSeriePizza].ChartType = SeriesChartType.Pie;
+
+            if (abertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Aberto", abertos);
+            if (emAndamento > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Em Andamento", emAndamento);
+            if (reabertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Reaberto", reabertos);
+            if (encerrados > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Encerrado", encerrados);
+
+            // 5. CRIAR O GRÁFICO DE LINHAS (CHAMADOS POR MÊS)
+            string nomeSerieLinha = "Chamados";
+            chtChamadosPorMes.Series.Clear();
+            chtChamadosPorMes.Series.Add(nomeSerieLinha);
+            chtChamadosPorMes.Series[nomeSerieLinha].ChartType = SeriesChartType.Line;
+
+            var chamadosPorMes = todosOsChamados
+                .Where(c => c.Data != DateTime.MinValue)
+                .GroupBy(c => c.Data.ToString("MMM/yy"))
+                .OrderBy(g => g.Min(c => c.Data))
+                .Select(g => new { Mes = g.Key, Contagem = g.Count() })
+                .ToList();
+
+            foreach (var item in chamadosPorMes)
+            {
+                chtChamadosPorMes.Series[nomeSerieLinha].Points.AddXY(item.Mes, item.Contagem);
+            }
+        }
 
         #region Navegação entre Views (Painéis)
         private void MostrarPainel(Panel painelParaMostrar)
@@ -149,7 +200,6 @@ namespace SistemaLogin
                 painelParaMostrar.Visible = true;
             }
         }
-
         // Botão Home (label3)
         private void label3_Click(object sender, EventArgs e)
         {
@@ -159,18 +209,20 @@ namespace SistemaLogin
             CarregarChamadosAtribuidos();
         }
 
-        // Botão Todos os Chamados (label4)
         private void label4_Click(object sender, EventArgs e)
         {
+            // Lógica para Todos os Chamados (vai para a tela ADM)
             MostrarPainel(pnlTodosChamados);
+            CarregarChamadosNovos();
+            CarregarChamadosAtribuidos();
         }
 
-        // Botão Relatórios (label5)
         private void label5_Click(object sender, EventArgs e)
         {
-            // Abre o formulário de relatórios
-            RelatoriosForm relatoriosForm = new RelatoriosForm();
-            relatoriosForm.ShowDialog();
+            this.pnlRelatorios.Visible = true;
+
+            // 3. Chama a função que carrega os gráficos (veja o próximo passo)
+            CarregarRelatoriosDashboard();
         }
 
         // Botão Configurações (btnConfiguracoes)
@@ -569,7 +621,10 @@ namespace SistemaLogin
         private void pnlRelatorios_Paint(object sender, PaintEventArgs e) { } // <-- Removido o lixo de dentro
         private void pictureBox2_Click(object sender, EventArgs e) { }
         private void pictureBox3_Click(object sender, EventArgs e) { }
-        private void dgvNovosChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
+        private void dgvNovosChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) 
+        {
+
+        }
         private void openFileDialog1_FileOk(object sender, CancelEventArgs e) { }
         private void label13_Click(object sender, EventArgs e) { }
         private void lblBoasVindas_Click(object sender, EventArgs e) { }
@@ -623,6 +678,11 @@ namespace SistemaLogin
                     picPerfilFoto.Image = BytesParaImagem(this.novaFotoPerfil);
                 }
             }
+        }
+
+        private void dgvChamadosAtribuidos_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
         }
 
         // --- [FIM DAS CORREÇÕES FINAIS] ---
