@@ -4,6 +4,7 @@ using System.Data.SqlClient;
 using System.Security.Cryptography;
 using System.Text;
 using SistemaLogin;
+using SistemaLogin.Data;
 using System.Collections.Generic;
 using System.Windows.Forms;
 
@@ -20,11 +21,22 @@ namespace SistemaLogin.Data
         public byte[] FotoPerfil { get; set; }
     }
 
+    // [IMPORTANTE] A classe Chamado precisa estar aqui (ou em um arquivo 'Chamado.cs')
+    // DENTRO do namespace 'SistemaLogin.Data' para corrigir o erro CS0029
     public class Chamado
     {
         public int ID { get; set; }
         public string Titulo { get; set; }
         public string Descricao { get; set; }
+
+        // --- LINHAS ADICIONADAS (DA SUA COLEGA) ---
+        // Nós mantivemos as duas versões (TelaFone e Telefone) para analisar depois
+        public string TelaFone { get; set; }
+        public DateTime DataAbertura { get; set; }
+        public byte[] Imagem { get; set; }
+        // --- FIM DAS LINHAS DELA ---
+
+        // --- SUAS LINHAS (JÁ ESTAVAM AQUI) ---
         public string Prioridade { get; set; }
         public string Categoria { get; set; }
         public string Status { get; set; }
@@ -33,7 +45,6 @@ namespace SistemaLogin.Data
         public string Solicitante { get; set; }
         public string AtribuidoA { get; set; }
     }
-
 
     internal class Database
     {

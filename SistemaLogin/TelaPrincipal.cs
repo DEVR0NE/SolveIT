@@ -10,7 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Windows.Forms.DataVisualization.Charting; // (Necessário se o designer ainda referenciar)
+using System.Windows.Forms.DataVisualization.Charting;
 
 namespace SistemaLogin
 {
@@ -90,9 +90,9 @@ namespace SistemaLogin
                     if (label4 != null) label4.Text = "Todos os Chamados";
                     break;
 
-                case "agente": // Agente
-                    if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = false; // Esconde o botão
-                    if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false; // Esconde o combo
+                case "agente":
+                    if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = true;
+                    if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false;
                     if (btnConfiguracoes != null) btnConfiguracoes.Visible = false;
                     if (pictureBox2 != null) pictureBox2.Visible = false;
                     dgvChamadosAtribuidos.Visible = true;
@@ -157,6 +157,57 @@ namespace SistemaLogin
         }
         // --- [FIM DA LÓGICA DE CARREGAMENTO] ---
 
+        private void CarregarRelatoriosDashboard()
+        {
+
+            // 1. BUSCA E CONVERTE OS DADOS DO BANCO
+            // [CORREÇÃO] AQUI ESTAVA O ERRO. MUDAMOS PARA O MÉTODO CORRETO:
+            DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
+
+            // A função ConverterDataTableParaLista está na classe Database
+            List<Chamado> todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
+
+            // 2. CALCULA AS CONTAGENS USANDO LINQ
+            int abertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "aberto");
+            int emAndamento = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "em andamento");
+            int reabertos = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "reaberto");
+            int encerrados = todosOsChamados.Count(c => c.Status != null && c.Status.Trim().ToLower() == "encerrado");
+
+            // 3. ATUALIZA OS LABELS DE RESUMO (Substitua os nomes pelos seus, ex: lblTotalAberto)
+
+            lblTotalEmAndamento.Text = emAndamento.ToString();
+            lblTotalReabertos.Text = reabertos.ToString();
+            lblTotalEncerrados.Text = encerrados.ToString();
+
+            // 4. CRIAR O GRÁFICO DE PIZZA (RESUMO DE STATUS)
+            string nomeSeriePizza = "Status";
+            chtResumoStatus.Series.Clear();
+            chtResumoStatus.Series.Add(nomeSeriePizza);
+            chtResumoStatus.Series[nomeSeriePizza].ChartType = SeriesChartType.Pie;
+
+            if (abertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Aberto", abertos);
+            if (emAndamento > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Em Andamento", emAndamento);
+            if (reabertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Reaberto", reabertos);
+            if (encerrados > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Encerrado", encerrados);
+
+            // 5. CRIAR O GRÁFICO DE LINHAS (CHAMADOS POR MÊS)
+            string nomeSerieLinha = "Chamados";
+            chtChamadosPorMes.Series.Clear();
+            chtChamadosPorMes.Series.Add(nomeSerieLinha);
+            chtChamadosPorMes.Series[nomeSerieLinha].ChartType = SeriesChartType.Line;
+
+            var chamadosPorMes = todosOsChamados
+                .Where(c => c.Data != DateTime.MinValue)
+                .GroupBy(c => c.Data.ToString("MMM/yy"))
+                .OrderBy(g => g.Min(c => c.Data))
+                .Select(g => new { Mes = g.Key, Contagem = g.Count() })
+                .ToList();
+
+            foreach (var item in chamadosPorMes)
+            {
+                chtChamadosPorMes.Series[nomeSerieLinha].Points.AddXY(item.Mes, item.Contagem);
+            }
+        }
 
         #region Navegação entre Views (Painéis)
         private void MostrarPainel(Panel painelParaMostrar)
@@ -182,7 +233,6 @@ namespace SistemaLogin
                 painelParaMostrar.Visible = true;
             }
         }
-
         // Botão Home (label3)
         private void label3_Click(object sender, EventArgs e)
         {
@@ -191,16 +241,17 @@ namespace SistemaLogin
             CarregarChamadosAtribuidos();
         }
 
-        // Botão "Todos os Chamados" / "Meus Chamados" (label4)
+        // Botão Todos os Chamados (label4)
         private void label4_Click(object sender, EventArgs e)
         {
-            // Apenas mostra o painel. A lógica de carregar dados será feita pela Jamille.
             MostrarPainel(pnlTodosChamados);
+            CarregarChamadosNovos();
+            CarregarChamadosAtribuidos();
         }
 
-        // Botão Relatórios (label5)
         private void label5_Click(object sender, EventArgs e)
         {
+            // Abre o formulário de relatórios
             RelatoriosForm relatoriosForm = new RelatoriosForm();
             relatoriosForm.ShowDialog();
         }
@@ -704,8 +755,8 @@ namespace SistemaLogin
                     try
                     {
                         Database.AtribuirChamado(idDoChamado, nomeDoAgente, "Em andamento");
-                        CarregarChamadosNovos();       // Tira o chamado da tabela de cima
-                        CarregarChamadosAtribuidos();  // Adiciona o chamado na tabela de baixo
+                        CarregarChamadosNovos();      // Tira o chamado da tabela de cima
+                        CarregarChamadosAtribuidos(); // Adiciona o chamado na tabela de baixo
                     }
                     catch (Exception ex)
                     {
@@ -824,7 +875,7 @@ namespace SistemaLogin
         private void pnlAbrirChamado_Paint(object sender, PaintEventArgs e) { }
         private void label1_Click(object sender, EventArgs e) { }
         private void label7_Click(object sender, EventArgs e) { }
-        private void label8_Click(object sender, EventArgs e) { }
+        private void label8_Click(object sender, EventArgsE e) { }
         private void label9_Click(object sender, EventArgs e) { }
         private void label10_Click(object sender, EventArgs e) { }
         private void label11_Click(object sender, EventArgs e) { }
@@ -840,30 +891,9 @@ namespace SistemaLogin
         private void panel2_Paint(object sender, PaintEventArgs e) { }
         private void panel3_Paint(object sender, PaintEventArgs e) { }
         private void panel6_Paint(object sender, PaintEventArgs e) { }
-        private void pnlRelatorios_Paint(object sender, PaintEventArgs e) { }
-
-        // --- [INÍCIO DA CORREÇÃO] ---
-        // Agora, o clique no PictureBox (ícone) chama o evento do controle que está embaixo dele.
-        private void pictureBox2_Click(object sender, EventArgs e)
-        {
-            // Chama o clique do btnConfiguracoes
-            if (btnConfiguracoes != null)
-                btnConfiguracoes_Click(sender, e);
-        }
-        private void pictureBox3_Click(object sender, EventArgs e)
-        {
-            // Chama o clique do btnAbrirChamado
-            if (btnAbrirChamado != null)
-                btnAbrirChamado_Click(sender, e);
-        }
-        private void pictureBox9_Click(object sender, EventArgs e)
-        {
-            // Chama o clique do lblFiltros
-            if (lblFiltros != null)
-                lblFiltros_Click(sender, e);
-        }
-        // --- [FIM DA CORREÇÃO] ---
-
+        private void pnlRelatorios_Paint(object sender, PaintEventArgs e) { } // <-- Removido o lixo de dentro
+        private void pictureBox2_Click(object sender, EventArgs e) { }
+        private void pictureBox3_Click(object sender, EventArgs e) { }
         private void dgvNovosChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
         private void openFileDialog1_FileOk(object sender, CancelEventArgs e) { }
         private void label13_Click(object sender, EventArgs e) { }
@@ -913,142 +943,13 @@ namespace SistemaLogin
                 }
             }
         }
-        #endregion
-
-        // --- [INÍCIO DA LÓGICA DE FILTROS (COM CALENDÁRIO)] ---
-        #region Lógica de Filtros
-
-        // Método auxiliar para carregar os ComboBoxes de filtro
-        private void CarregarComboBoxFiltro(ComboBox cmb, string coluna)
-        {
-            try
-            {
-                // Busca os valores únicos do banco de dados
-                DataTable dtValores = Database.BuscarValoresUnicos(coluna);
-
-                // Cria um "DataRow" artificial para a opção "Selecione"
-                DataRow dr = dtValores.NewRow();
-                dr[coluna] = "Selecione";
-                dtValores.Rows.InsertAt(dr, 0); // Insere no topo da lista
-
-                // Configura o ComboBox
-                cmb.DataSource = dtValores;
-                cmb.DisplayMember = coluna;
-                cmb.ValueMember = coluna;
-                cmb.SelectedIndex = 0; // Deixa "Selecione" como padrão
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Erro ao carregar filtro {coluna}: {ex.Message}");
-            }
-        }
-
-        // Evento de clique do Label "Filtros" (assumindo o nome lblFiltros)
-        private void lblFiltros_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                // 1. Carrega as opções em todos os ComboBoxes
-                CarregarComboBoxFiltro(cmbFiltroPrioridade, "Prioridade");
-                CarregarComboBoxFiltro(cmbFiltroCategoria, "Categoria");
-                CarregarComboBoxFiltro(cmbFiltroSolicitante, "Solicitante");
-                CarregarComboBoxFiltro(cmbFiltroStatus, "Status");
-                CarregarComboBoxFiltro(cmbFiltroEmpresa, "NomeEmpresa");
-                CarregarComboBoxFiltro(cmbFiltroQuemAtuou, "AtribuidoA");
-
-                // Reseta o calendário para o placeholder
-                isDataFiltroSelecionada = false;
-                dtpFiltroData.CustomFormat = "Insira as datas";
-                dtpFiltroData.Value = DateTime.Now;
-
-                // 2. Mostra o painel de filtros por cima de tudo
-                pnlFiltros.Visible = true;
-                pnlFiltros.BringToFront();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Erro ao abrir o painel de filtros. Verifique se os controles (pnlFiltros, cmb...) foram criados no Designer.\n\nErro: " + ex.Message);
-            }
-        }
-
-        // Evento do botão "Aplicar"
-        private void btnFiltroAplicar_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                // 1. Pega os valores selecionados (ou string vazia se for "Selecione")
-                string prioridade = (cmbFiltroPrioridade.SelectedIndex > 0) ? cmbFiltroPrioridade.Text : "";
-                string categoria = (cmbFiltroCategoria.SelectedIndex > 0) ? cmbFiltroCategoria.Text : "";
-                string solicitante = (cmbFiltroSolicitante.SelectedIndex > 0) ? cmbFiltroSolicitante.Text : "";
-                string status = (cmbFiltroStatus.SelectedIndex > 0) ? cmbFiltroStatus.Text : "";
-                string empresa = (cmbFiltroEmpresa.SelectedIndex > 0) ? cmbFiltroEmpresa.Text : "";
-                string quemAtuou = (cmbFiltroQuemAtuou.SelectedIndex > 0) ? cmbFiltroQuemAtuou.Text : "";
-
-                DateTime? data = null;
-                if (isDataFiltroSelecionada)
-                {
-                    data = dtpFiltroData.Value;
-                }
-
-                // 2. Busca no banco com os filtros
-                DataTable dtFiltrado = Database.BuscarChamadosAtribuidosFiltrados(
-                    prioridade, categoria, solicitante, status, empresa, quemAtuou, data);
-
-                // 3. Atualiza a tabela de baixo
-                dgvChamadosAtribuidos.DataSource = Database.ConverterDataTableParaLista(dtFiltrado);
-
-                // 4. Esconde o painel
-                pnlFiltros.Visible = false;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Erro ao aplicar filtros: " + ex.Message);
-            }
-        }
-
-        // Evento do botão "Limpar"
-        private void btnFiltroLimpar_Click(object sender, EventArgs e)
-        {
-            // 1. Limpa todas as seleções
-            cmbFiltroPrioridade.SelectedIndex = 0;
-            cmbFiltroCategoria.SelectedIndex = 0;
-            cmbFiltroSolicitante.SelectedIndex = 0;
-            cmbFiltroStatus.SelectedIndex = 0;
-            cmbFiltroEmpresa.SelectedIndex = 0;
-            cmbFiltroQuemAtuou.SelectedIndex = 0;
-
-            // Reseta o calendário
-            isDataFiltroSelecionada = false;
-            dtpFiltroData.CustomFormat = "Insira as datas";
-            dtpFiltroData.Value = DateTime.Now;
-
-            // 2. Recarrega a lista original de chamados
-            CarregarChamadosAtribuidos();
-
-            // 3. Esconde o painel
-            pnlFiltros.Visible = false;
-        }
-
-        // --- [NOVOS EVENTOS PARA O CALENDÁRIO] ---
-
-        // (Verifique se este nome 'dtpFiltroData_ValueChanged' é o mesmo que o Designer criou)
-        private void dtpFiltroData_ValueChanged(object sender, EventArgs e)
-        {
-            // Quando o usuário escolhe uma data, marca que ele selecionou
-            // e muda o formato para mostrar a data.
-            isDataFiltroSelecionada = true;
-            dtpFiltroData.CustomFormat = "dd/MM/yyyy";
-        }
-
-        // (Verifique se este nome 'dtpFiltroData_Enter' é o mesmo que o Designer criou)
-        private void dtpFiltroData_Enter(object sender, EventArgs e)
-        {
-            // Quando o usuário clica, muda para o formato de data
-            // (Isso faz o calendário aparecer corretamente)
-            dtpFiltroData.CustomFormat = "dd/MM/yyyy";
-        }
 
         #endregion
+
+        // --- [INÍCIO DA MESCLAGEM] ---
+        // Adicionando o comentário da sua colega aqui, junto com o seu.
+        // [FIM DAS CORREÇÕES FINAIS]
         // --- [FIM DA NOVA LÓGICA DE FILTROS] ---
+        // --- [FIM DA MESCLAGEM] ---
     }
 }
