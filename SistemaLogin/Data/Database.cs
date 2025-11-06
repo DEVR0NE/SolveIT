@@ -20,8 +20,6 @@ namespace SistemaLogin.Data
         public byte[] FotoPerfil { get; set; }
     }
 
-    // [IMPORTANTE] A classe Chamado precisa estar aqui (ou em um arquivo 'Chamado.cs')
-    // DENTRO do namespace 'SistemaLogin.Data' para corrigir o erro CS0029
     public class Chamado
     {
         public int ID { get; set; }
@@ -77,7 +75,7 @@ namespace SistemaLogin.Data
                     Telefone NVARCHAR(20) NULL,
                     DataCadastro DATETIME NOT NULL DEFAULT GETDATE(),
                     AuthToken NVARCHAR(256) NULL,     
-                    TokenExpires DATETIME NULL,        
+                    TokenExpires DATETIME NULL,       
                     FotoPerfil VARBINARY(MAX) NULL    
                 );";
                 string sqlAlterTelefone = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'Telefone') ALTER TABLE Usuarios ADD Telefone NVARCHAR(20) NULL";
@@ -231,7 +229,6 @@ namespace SistemaLogin.Data
             }
         }
 
-        // 1. MÉTODO PARA TABELA 1 (Novos Chamados)
         public static DataTable BuscarChamadosNovos()
         {
             CriarTabelaChamados();
@@ -240,8 +237,6 @@ namespace SistemaLogin.Data
             {
                 using (var conexao = GetConnection())
                 {
-                    // --- [CORREÇÃO AQUI] ---
-                    // O seu código antigo estava 'IS NOT NULL'. O correto é 'IS NULL'.
                     string sql = @"SELECT * FROM Chamados 
                                    WHERE AtribuidoA IS NULL 
                                    ORDER BY Id DESC";
@@ -258,21 +253,45 @@ namespace SistemaLogin.Data
             return dataTable;
         }
 
-        // 2. MÉTODO PARA TABELA 2 (Atribuídos)
-        public static DataTable BuscarChamadosAtribuidos()
+        // --- [INÍCIO DA CORREÇÃO] ---
+        // Método modificado para aceitar um nome de agente opcional
+        public static DataTable BuscarChamadosAtribuidos(string nomeAgente = null)
         {
             CriarTabelaChamados();
             DataTable dataTable = new DataTable();
+            string sql;
+            var parametros = new List<SqlParameter>();
+
+            if (string.IsNullOrEmpty(nomeAgente))
+            {
+                // Lógica do Admin: buscar todos os chamados atribuídos
+                sql = @"SELECT * FROM Chamados 
+                        WHERE AtribuidoA IS NOT NULL 
+                        ORDER BY Id DESC";
+            }
+            else
+            {
+                // Lógica do Agente: buscar apenas os chamados dele
+                sql = @"SELECT * FROM Chamados 
+                        WHERE AtribuidoA = @NomeAgente 
+                        ORDER BY Id DESC";
+                parametros.Add(new SqlParameter("@NomeAgente", nomeAgente));
+            }
+
             try
             {
                 using (var conexao = GetConnection())
                 {
-                    string sql = @"SELECT * FROM Chamados 
-                                   WHERE AtribuidoA IS NOT NULL 
-                                   ORDER BY Id DESC";
-                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    using (var comando = new SqlCommand(sql, conexao))
                     {
-                        adapter.Fill(dataTable);
+                        if (parametros.Count > 0)
+                        {
+                            comando.Parameters.AddRange(parametros.ToArray());
+                        }
+                        using (var adapter = new SqlDataAdapter(comando))
+                        {
+                            adapter.Fill(dataTable);
+                        }
                     }
                 }
             }
@@ -282,9 +301,8 @@ namespace SistemaLogin.Data
             }
             return dataTable;
         }
+        // --- [FIM DA CORREÇÃO] ---
 
-        // 3. MÉTODO PARA O UPDATE (Mover de Tabela 1 para Tabela 2)
-        // [CORREÇÃO] Este é o método de 3 argumentos que o TelaPrincipal.cs precisa
         public static void AtribuirChamado(int idChamado, string nomeAgente, string novoStatus)
         {
             using (var conexao = GetConnection())
@@ -301,7 +319,6 @@ namespace SistemaLogin.Data
             }
         }
 
-        // 4. MÉTODO PARA O RELATÓRIO (BUSCA TUDO)
         public static DataTable BuscarTodosOsChamados()
         {
             CriarTabelaChamados();
@@ -325,6 +342,42 @@ namespace SistemaLogin.Data
             return dataTable;
         }
 
+        // --- [INÍCIO DE NOVO MÉTODO] ---
+        // Novo método para a tela "Meus Chamados" do Agente
+        public static DataTable BuscarTodosOsChamados(string nomeAgente)
+        {
+            CriarTabelaChamados();
+            DataTable dataTable = new DataTable();
+            string sql;
+            var parametros = new List<SqlParameter>();
+
+            // Lógica do Agente: buscar apenas os dele
+            sql = @"SELECT * FROM Chamados 
+                    WHERE AtribuidoA = @NomeAgente 
+                    ORDER BY Id DESC";
+            parametros.Add(new SqlParameter("@NomeAgente", nomeAgente));
+
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    using (var comando = new SqlCommand(sql, conexao))
+                    {
+                        comando.Parameters.AddRange(parametros.ToArray());
+                        using (var adapter = new SqlDataAdapter(comando))
+                        {
+                            adapter.Fill(dataTable);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar 'Meus Chamados': " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+        // --- [FIM DE NOVO MÉTODO] ---
         #endregion
 
         #region MÉTODOS DE TOKEN
@@ -406,7 +459,7 @@ namespace SistemaLogin.Data
                 {
                     ID = Convert.ToInt32(row["Id"]),
                     Titulo = row["Titulo"].ToString(),
-                    Descricao = row["Descricao"].ToString(), // <-- Adicionado
+                    Descricao = row["Descricao"].ToString(),
                     Prioridade = row["Prioridade"].ToString(),
                     Categoria = row["Categoria"].ToString(),
                     Status = row["Status"].ToString(),
@@ -418,6 +471,120 @@ namespace SistemaLogin.Data
                 listaChamados.Add(c);
             }
             return listaChamados;
+        }
+
+        public static DataTable BuscarProfissionais()
+        {
+            CriarTabelaUsuarios();
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    string sql = "SELECT Nome FROM Usuarios WHERE Role = 'admin' OR Role = 'agente'";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar profissionais: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        // --- Métodos de Filtro ---
+
+        // 1. Método genérico para buscar valores únicos para os ComboBoxes
+        public static DataTable BuscarValoresUnicos(string coluna)
+        {
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    string sql = $"SELECT DISTINCT {coluna} FROM Chamados WHERE {coluna} IS NOT NULL AND {coluna} != ''";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Erro ao buscar valores para o filtro '{coluna}': " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        // 2. Método principal que busca os chamados com base nos filtros
+        public static DataTable BuscarChamadosAtribuidosFiltrados(
+            string prioridade, string categoria, string solicitante,
+            string status, string empresa, string quemAtuou, DateTime? data)
+        {
+            DataTable dataTable = new DataTable();
+            string sql = "SELECT * FROM Chamados WHERE AtribuidoA IS NOT NULL";
+            var parametros = new List<SqlParameter>();
+
+            if (!string.IsNullOrEmpty(prioridade))
+            {
+                sql += " AND Prioridade = @Prioridade";
+                parametros.Add(new SqlParameter("@Prioridade", prioridade));
+            }
+            if (!string.IsNullOrEmpty(categoria))
+            {
+                sql += " AND Categoria = @Categoria";
+                parametros.Add(new SqlParameter("@Categoria", categoria));
+            }
+            if (!string.IsNullOrEmpty(solicitante))
+            {
+                sql += " AND Solicitante = @Solicitante";
+                parametros.Add(new SqlParameter("@Solicitante", solicitante));
+            }
+            if (!string.IsNullOrEmpty(status))
+            {
+                sql += " AND Status = @Status";
+                parametros.Add(new SqlParameter("@Status", status));
+            }
+            if (!string.IsNullOrEmpty(empresa))
+            {
+                sql += " AND NomeEmpresa = @NomeEmpresa";
+                parametros.Add(new SqlParameter("@NomeEmpresa", empresa));
+            }
+            if (!string.IsNullOrEmpty(quemAtuou))
+            {
+                sql += " AND AtribuidoA = @AtribuidoA";
+                parametros.Add(new SqlParameter("@AtribuidoA", quemAtuou));
+            }
+            if (data.HasValue)
+            {
+                sql += " AND CONVERT(date, DataCriacao) = CONVERT(date, @Data)";
+                parametros.Add(new SqlParameter("@Data", data.Value.Date));
+            }
+
+            sql += " ORDER BY Id DESC";
+
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    using (var comando = new SqlCommand(sql, conexao))
+                    {
+                        comando.Parameters.AddRange(parametros.ToArray());
+                        using (var adapter = new SqlDataAdapter(comando))
+                        {
+                            adapter.Fill(dataTable);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao aplicar os filtros: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
         }
     }
 }

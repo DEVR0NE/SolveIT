@@ -20,6 +20,7 @@ namespace SistemaLogin
         private UsuarioLogado usuarioLogado;
         private byte[] novaFotoPerfil = null;
         private int _idChamadoParaAtribuir = -1; // <-- Guarda o ID do chamado para o painel de atribuição
+        private bool isDataFiltroSelecionada = false; // <-- Flag para o calendário
 
         // --- CONSTANTES DE PLACEHOLDER ---
         private const string PlaceholderTitulo = "Título";
@@ -53,6 +54,10 @@ namespace SistemaLogin
             SetupGridStyles(dgvNovosChamados);
             SetupGridStyles(dgvChamadosAtribuidos);
 
+            // <-- Assina os eventos para ajustar as colunas DEPOIS de carregar
+            dgvNovosChamados.DataBindingComplete += dgvNovosChamados_DataBindingComplete;
+            dgvChamadosAtribuidos.DataBindingComplete += dgvChamadosAtribuidos_DataBindingComplete;
+
             // 4. Personalização
             lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0];
 
@@ -72,28 +77,35 @@ namespace SistemaLogin
             string role = this.usuarioLogado.Role.ToLower();
             dgvNovosChamados.EditMode = DataGridViewEditMode.EditOnEnter;
 
+            // Lógica CORRETA (Admin vê "Selecione", Agente não vê nada na T1)
             switch (role)
             {
                 case "admin":
-                case "adm": // Aceita "Adm" do banco
-                    if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = false;
-                    if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = true;
+                case "adm": // Admin
+                    if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = true; // <-- MOSTRA O BOTÃO
+                    if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false; // <-- ESCONDE O COMBO
                     if (btnConfiguracoes != null) btnConfiguracoes.Visible = true;
+                    if (pictureBox2 != null) pictureBox2.Visible = true;
                     dgvChamadosAtribuidos.Visible = true;
+                    if (label4 != null) label4.Text = "Todos os Chamados";
                     break;
 
-                case "agente":
-                    if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = true;
-                    if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false;
+                case "agente": // Agente
+                    if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = false; // Esconde o botão
+                    if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false; // Esconde o combo
                     if (btnConfiguracoes != null) btnConfiguracoes.Visible = false;
+                    if (pictureBox2 != null) pictureBox2.Visible = false;
                     dgvChamadosAtribuidos.Visible = true;
+                    if (label4 != null) label4.Text = "Meus Chamados";
                     break;
 
                 default: // "usuario" ou qualquer outro
                     if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = false;
                     if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false;
                     if (btnConfiguracoes != null) btnConfiguracoes.Visible = false;
+                    if (pictureBox2 != null) pictureBox2.Visible = false;
                     dgvChamadosAtribuidos.Visible = false;
+                    if (label4 != null) label4.Text = "Meus Chamados";
                     break;
             }
         }
@@ -105,8 +117,8 @@ namespace SistemaLogin
         {
             try
             {
+                // Esta tabela é igual para todos (são os chamados não atribuídos)
                 DataTable chamadosNovosDT = Database.BuscarChamadosNovos();
-                // [CORREÇÃO CS0029] Usamos 'var' para o C# encontrar a classe 'Chamado'
                 var novosChamados = Database.ConverterDataTableParaLista(chamadosNovosDT);
                 this.dgvNovosChamados.DataSource = novosChamados;
             }
@@ -116,12 +128,25 @@ namespace SistemaLogin
             }
         }
 
+        // [ATUALIZADO] Este método agora filtra por Role
         private void CarregarChamadosAtribuidos()
         {
             try
             {
-                DataTable chamadosAtribuidosDT = Database.BuscarChamadosAtribuidos();
-                // [CORREÇÃO CS0029] Usamos 'var' para o C# encontrar a classe 'Chamado'
+                DataTable chamadosAtribuidosDT;
+                string role = this.usuarioLogado.Role.ToLower();
+
+                if (role == "admin" || role == "adm")
+                {
+                    // Admin vê TODOS os chamados atribuídos
+                    chamadosAtribuidosDT = Database.BuscarChamadosAtribuidos();
+                }
+                else
+                {
+                    // Agentes (e Usuários) veem apenas os seus
+                    chamadosAtribuidosDT = Database.BuscarChamadosAtribuidos(this.usuarioLogado.Nome);
+                }
+
                 var chamadosAtribuidos = Database.ConverterDataTableParaLista(chamadosAtribuidosDT);
                 this.dgvChamadosAtribuidos.DataSource = chamadosAtribuidos;
             }
@@ -130,7 +155,7 @@ namespace SistemaLogin
                 MessageBox.Show("Erro ao carregar os chamados atribuídos: " + ex.Message, "Erro Crítico", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        // --- [FIM DA LÓGICA DE CARREGAMENTO CORRIGIDA] ---
+        // --- [FIM DA LÓGICA DE CARREGAMENTO] ---
 
 
         #region Navegação entre Views (Painéis)
@@ -138,11 +163,19 @@ namespace SistemaLogin
         {
             pnlDashboard.Visible = false;
             pnlAbrirChamado.Visible = false;
-            pnlRelatorios.Visible = false; // [CORREÇÃO] Estava 'true' por engano
+            pnlRelatorios.Visible = false;
             pnlTodosChamados.Visible = false;
             pnlConfiguracoes.Visible = false;
             pnlPerfil.Visible = false;
-            //pnlAtribuirChamado.Visible = false; // <-- ADICIONE ISSO (depois de criar o painel)
+
+            if (pnlAtribuirChamado != null)
+            {
+                pnlAtribuirChamado.Visible = false;
+            }
+            if (pnlFiltros != null)
+            {
+                pnlFiltros.Visible = false;
+            }
 
             if (painelParaMostrar != null)
             {
@@ -154,21 +187,20 @@ namespace SistemaLogin
         private void label3_Click(object sender, EventArgs e)
         {
             MostrarPainel(pnlDashboard);
-            // [CORREÇÃO] Chama os métodos corretos
             CarregarChamadosNovos();
             CarregarChamadosAtribuidos();
         }
 
-        // Botão Todos os Chamados (label4)
+        // Botão "Todos os Chamados" / "Meus Chamados" (label4)
         private void label4_Click(object sender, EventArgs e)
         {
+            // Apenas mostra o painel. A lógica de carregar dados será feita pela Jamille.
             MostrarPainel(pnlTodosChamados);
         }
 
         // Botão Relatórios (label5)
         private void label5_Click(object sender, EventArgs e)
         {
-            // Abre o formulário de relatórios
             RelatoriosForm relatoriosForm = new RelatoriosForm();
             relatoriosForm.ShowDialog();
         }
@@ -239,6 +271,11 @@ namespace SistemaLogin
 
                 LimparCamposAbrirChamado();
                 CarregarChamadosNovos();
+                string role = this.usuarioLogado.Role.ToLower();
+                if (role == "agente" || role == "usuario")
+                {
+                    CarregarChamadosAtribuidos();
+                }
                 MostrarPainel(pnlDashboard);
             }
             catch (Exception ex)
@@ -273,7 +310,6 @@ namespace SistemaLogin
         #endregion
 
         #region Lógica da Tela Meu Perfil
-
         private void SetupPerfilPlaceholders()
         {
             txtPerfilNomeUsuario.Enter += txtPerfilNomeUsuario_Enter;
@@ -412,7 +448,7 @@ namespace SistemaLogin
                 {
                     case "urgente": corTag = Color.FromArgb(220, 53, 69); break;
                     case "alta": corTag = Color.FromArgb(255, 160, 0); break;
-                    case "media": corTag = Color.FromArgb(255, 220, 0); corTexto = Color.Black; break;
+                    case "média": corTag = Color.FromArgb(255, 220, 0); corTexto = Color.Black; break;
                     case "baixa": corTag = Color.FromArgb(40, 167, 69); break;
                     default:
                         TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, e.CellBounds, e.CellStyle.ForeColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
@@ -430,7 +466,7 @@ namespace SistemaLogin
         // Evento para pintar as TAGS da TABELA 2
         private void dgvChamadosAtribuidos_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
         {
-            if (e.RowIndex >= 0 && dgvChamadosAtribuidos.Columns[e.ColumnIndex].Name == "colprioridade")
+            if (e.RowIndex >= 0 && dgvChamadosAtribuidos.Columns[e.ColumnIndex].Name == "colPrioridade2")
             {
                 e.Handled = true;
                 e.PaintBackground(e.CellBounds, true);
@@ -444,7 +480,7 @@ namespace SistemaLogin
                 {
                     case "urgente": corTag = Color.FromArgb(220, 53, 69); break;
                     case "alta": corTag = Color.FromArgb(255, 160, 0); break;
-                    case "media": corTag = Color.FromArgb(255, 220, 0); corTexto = Color.Black; break;
+                    case "média": corTag = Color.FromArgb(255, 220, 0); corTexto = Color.Black; break;
                     case "baixa": corTag = Color.FromArgb(40, 167, 69); break;
                     default:
                         TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, e.CellBounds, e.CellStyle.ForeColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
@@ -459,21 +495,205 @@ namespace SistemaLogin
             }
         }
 
-        // --- LÓGICA DE ATRIBUIÇÃO ---
 
-        // Evento para o BOTÃO "Pegar" (para Agentes) E para o BOTÃO "Selecione" (para Admins)
+        // Evento disparado DEPOIS que a Tabela 1 (Novos Chamados) é preenchida
+        private void dgvNovosChamados_DataBindingComplete(object sender, DataGridViewBindingCompleteEventArgs e)
+        {
+            try
+            {
+                // Colunas com Largura FIXA
+                if (dgvNovosChamados.Columns["colId"] != null)
+                {
+                    dgvNovosChamados.Columns["colId"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
+                    dgvNovosChamados.Columns["colId"].Width = 60;
+                }
+                if (dgvNovosChamados.Columns["colprioridade"] != null)
+                {
+                    dgvNovosChamados.Columns["colprioridade"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
+                    dgvNovosChamados.Columns["colprioridade"].Width = 100;
+                }
+                if (dgvNovosChamados.Columns["colStatus"] != null)
+                {
+                    dgvNovosChamados.Columns["colStatus"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
+                    dgvNovosChamados.Columns["colStatus"].Width = 100;
+                }
+                if (dgvNovosChamados.Columns["colData"] != null)
+                {
+                    dgvNovosChamados.Columns["colData"].DataPropertyName = "Data";
+                    dgvNovosChamados.Columns["colData"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
+                    dgvNovosChamados.Columns["colData"].Width = 100;
+                    dgvNovosChamados.Columns["colData"].DefaultCellStyle.Format = "dd/MM/yyyy";
+                }
+
+                // --- [INÍCIO DA CORREÇÃO] ---
+                // Coluna de AÇÃO (Botão)
+                if (dgvNovosChamados.Columns["colAtribuirBotao"] != null)
+                {
+                    DataGridViewButtonColumn btnColumn = dgvNovosChamados.Columns["colAtribuirBotao"] as DataGridViewButtonColumn;
+                    if (btnColumn != null)
+                    {
+                        btnColumn.DataPropertyName = null;
+                        btnColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
+
+                        string role = this.usuarioLogado.Role.ToLower();
+                        if (role == "admin" || role == "adm")
+                        {
+                            btnColumn.Text = "Selecione"; // Texto do Admin
+                            btnColumn.Width = 100;
+                        }
+                        else if (role == "agente")
+                        {
+                            btnColumn.Text = "Pegar"; // Texto do Agente
+                            btnColumn.Width = 90;
+                        }
+                        btnColumn.UseColumnTextForButtonValue = true;
+                    }
+                }
+
+                // Coluna do ADMIN (ComboBox) - Garantir que está limpa
+                if (dgvNovosChamados.Columns["colAtribuirCombo"] != null)
+                {
+                    dgvNovosChamados.Columns["colAtribuirCombo"].DataPropertyName = null;
+                }
+                // --- [FIM DA CORREÇÃO] ---
+
+
+                // Colunas com Largura FLEXÍVEL (Fill)
+                if (dgvNovosChamados.Columns["colTitulo"] != null)
+                {
+                    dgvNovosChamados.Columns["colTitulo"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
+                if (dgvNovosChamados.Columns["colCategoria"] != null)
+                {
+                    dgvNovosChamados.Columns["colCategoria"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
+                if (dgvNovosChamados.Columns["colEmpresa"] != null)
+                {
+                    dgvNovosChamados.Columns["colEmpresa"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
+                if (dgvNovosChamados.Columns["colSolicitante"] != null)
+                {
+                    dgvNovosChamados.Columns["colSolicitante"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Erro ao ajustar colunas de Novos Chamados: " + ex.Message);
+            }
+        }
+
+        // Evento disparado DEPOIS que a Tabela 2 (Chamados Atribuídos) é preenchida
+        private void dgvChamadosAtribuidos_DataBindingComplete(object sender, DataGridViewBindingCompleteEventArgs e)
+        {
+            try
+            {
+                // Colunas com Largura FIXA
+                if (dgvChamadosAtribuidos.Columns["colId2"] != null)
+                {
+                    dgvChamadosAtribuidos.Columns["colId2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
+                    dgvChamadosAtribuidos.Columns["colId2"].Width = 60;
+                }
+                if (dgvChamadosAtribuidos.Columns["colPrioridade2"] != null)
+                {
+                    dgvChamadosAtribuidos.Columns["colPrioridade2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
+                    dgvChamadosAtribuidos.Columns["colPrioridade2"].Width = 100;
+                }
+                if (dgvChamadosAtribuidos.Columns["colStatus2"] != null)
+                {
+                    dgvChamadosAtribuidos.Columns["colStatus2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
+                    dgvChamadosAtribuidos.Columns["colStatus2"].Width = 100;
+                }
+                if (dgvChamadosAtribuidos.Columns["colData2"] != null)
+                {
+                    dgvChamadosAtribuidos.Columns["colData2"].DataPropertyName = "Data";
+                    dgvChamadosAtribuidos.Columns["colData2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
+                    dgvChamadosAtribuidos.Columns["colData2"].Width = 100;
+                    dgvChamadosAtribuidos.Columns["colData2"].DefaultCellStyle.Format = "dd/MM/yyyy";
+                }
+
+                // Colunas com Largura FLEXÍVEL (Fill)
+                if (dgvChamadosAtribuidos.Columns["colTitulo2"] != null)
+                {
+                    dgvChamadosAtribuidos.Columns["colTitulo2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
+                if (dgvChamadosAtribuidos.Columns["colCategoria2"] != null)
+                {
+                    dgvChamadosAtribuidos.Columns["colCategoria2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
+                if (dgvChamadosAtribuidos.Columns["colEmpresa2"] != null)
+                {
+                    dgvChamadosAtribuidos.Columns["colEmpresa2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
+                if (dgvChamadosAtribuidos.Columns["colSolicitante2"] != null)
+                {
+                    dgvChamadosAtribuidos.Columns["colSolicitante2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
+
+                // Coluna "Quem Atuou" 
+                if (dgvChamadosAtribuidos.Columns["colAtribuicao2"] != null)
+                {
+                    dgvChamadosAtribuidos.Columns["colAtribuicao2"].DataPropertyName = "AtribuidoA";
+                    dgvChamadosAtribuidos.Columns["colAtribuicao2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                    dgvChamadosAtribuidos.Columns["colAtribuicao2"].HeaderText = "Quem Atuou";
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Erro ao ajustar colunas de Chamados Atribuídos: " + ex.Message);
+            }
+        }
+
+        #endregion
+
+        #region Lógica de Atribuição
+
+        // --- [MÉTODO ATUALIZADO] ---
+        // Evento de clique para as colunas de Ação (Admin) e para a Linha inteira (Agente)
         private void dgvNovosChamados_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0) return; // Ignora cliques no cabeçalho
 
-            // --- LÓGICA DO AGENTE (Botão "Pegar") ---
-            if (dgvNovosChamados.Columns[e.ColumnIndex].Name == "colAtribuirBotao")
+            string role = this.usuarioLogado.Role.ToLower();
+
+            // --- LÓGICA DO ADMIN (clicar no Botão "Selecione") ---
+            if ((role == "admin" || role == "adm") && dgvNovosChamados.Columns[e.ColumnIndex].Name == "colAtribuirBotao")
             {
-                int idDoChamado = Convert.ToInt32(dgvNovosChamados.Rows[e.RowIndex].Cells["colId"].Value); // Use o (Name) da sua coluna de ID
+                try
+                {
+                    var listaChamados = (List<Data.Chamado>)dgvNovosChamados.DataSource;
+                    Data.Chamado chamadoClicado = listaChamados[e.RowIndex];
+                    _idChamadoParaAtribuir = chamadoClicado.ID;
+
+                    txtAtribuirTitulo.Text = chamadoClicado.Titulo;
+                    txtAtribuirSolicitante.Text = chamadoClicado.Solicitante;
+                    txtAtribuirDescricao.Text = chamadoClicado.Descricao;
+
+                    CarregarProfissionaisNoPainel();
+                    lstAtribuirProfissional.ClearSelected();
+                    cmbAtribuirStatus.SelectedIndex = -1;
+                    cmbAtribuirStatus.Text = "Selecione";
+
+                    pnlAtribuirChamado.Visible = true;
+                    pnlAtribuirChamado.BringToFront();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Erro ao abrir o painel de atribuição. Verifique os controles 'pnlAtribuirChamado', etc.\n\nErro: " + ex.Message);
+                }
+            }
+            // --- LÓGICA DO AGENTE (clicar em qualquer célula da linha) ---
+            else if (role == "agente")
+            {
+                // Ignora cliques em colunas que não existem
+                if (e.ColumnIndex < 0) return;
+
+                // Pega os dados da linha clicada
+                int idDoChamado = Convert.ToInt32(dgvNovosChamados.Rows[e.RowIndex].Cells["colId"].Value);
+                string tituloChamado = dgvNovosChamados.Rows[e.RowIndex].Cells["colTitulo"].Value.ToString();
                 string nomeDoAgente = this.usuarioLogado.Nome;
 
                 DialogResult confirma = MessageBox.Show(
-                    $"Você deseja atribuir o chamado #{idDoChamado} para você mesmo ({nomeDoAgente})?",
+                    $"Você deseja atribuir o chamado #{idDoChamado} ({tituloChamado}) para você mesmo?",
                     "Confirmar Atribuição",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question
@@ -483,10 +703,9 @@ namespace SistemaLogin
                 {
                     try
                     {
-                        // [ATUALIZAÇÃO] Chama o novo método com 3 parâmetros
                         Database.AtribuirChamado(idDoChamado, nomeDoAgente, "Em andamento");
-                        CarregarChamadosNovos();
-                        CarregarChamadosAtribuidos();
+                        CarregarChamadosNovos();       // Tira o chamado da tabela de cima
+                        CarregarChamadosAtribuidos();  // Adiciona o chamado na tabela de baixo
                     }
                     catch (Exception ex)
                     {
@@ -494,31 +713,86 @@ namespace SistemaLogin
                     }
                 }
             }
+        }
+        // --- [FIM DA ATUALIZAÇÃO] ---
 
-            // --- LÓGICA DO ADMIN (Botão "Selecione" que abre o Pop-up) ---
-            if (dgvNovosChamados.Columns[e.ColumnIndex].Name == "colAtribuirCombo")
+
+        // Carrega os profissionais na ListBox do painel
+        private void CarregarProfissionaisNoPainel()
+        {
+            try
             {
-                // 1. Pega o Chamado inteiro da linha clicada
-                var listaChamados = (List<Chamado>)dgvNovosChamados.DataSource;
-                Chamado chamadoClicado = listaChamados[e.RowIndex];
-
-                // 2. Guarda o ID para o botão "Aplicar" saber qual é
-                _idChamadoParaAtribuir = chamadoClicado.ID;
-
-                // 3. Preenche os campos do novo painel (CRIE ESSES CONTROLES NO DESIGNER)
-                // txtAtribuirTitulo.Text = chamadoClicado.Titulo;
-                // txtAtribuirDescricao.Text = chamadoClicado.Descricao; 
-                // txtAtribuirSolicitante.Text = chamadoClicado.Solicitante;
-
-                // 4. Limpa seleções antigas
-                // lstAtribuirProfissional.ClearSelected();
-                // cmbAtribuirStatus.SelectedIndex = -1;
-
-                // 5. Mostra o painel de atribuição (CRIE O PAINEL 'pnlAtribuirChamado' NO DESIGNER)
-                // MostrarPainel(pnlAtribuirChamado);
-
-                MessageBox.Show($"Clicou para atribuir o chamado ID: {chamadoClicado.ID}\n(Próximo passo: criar o painel 'pnlAtribuirChamado')");
+                DataTable dtProfissionais = Database.BuscarProfissionais();
+                lstAtribuirProfissional.DataSource = null;
+                lstAtribuirProfissional.Items.Clear();
+                lstAtribuirProfissional.DataSource = dtProfissionais;
+                lstAtribuirProfissional.DisplayMember = "Nome";
+                lstAtribuirProfissional.ValueMember = "Nome";
             }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar a lista de profissionais. Verifique se o método 'Database.BuscarProfissionais()' existe e está correto.\n\nErro: " + ex.Message);
+            }
+        }
+
+        // Botão Aplicar do painel de atribuição
+        private void btnAtribuirAplicar_Click(object sender, EventArgs e)
+        {
+            // 1. Validação
+            if (lstAtribuirProfissional.SelectedItem == null)
+            {
+                MessageBox.Show("Por favor, selecione um profissional.", "Campo Obrigatório", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (cmbAtribuirStatus.SelectedItem == null || cmbAtribuirStatus.Text == "Selecione")
+            {
+                MessageBox.Show("Por favor, selecione um status.", "Campo Obrigatório", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                // 2. Pega os dados
+                string profissionalSelecionado = lstAtribuirProfissional.Text;
+                string novoStatus = cmbAtribuirStatus.Text;
+                int idChamado = _idChamadoParaAtribuir; // Pega o ID que guardamos
+
+                // 3. Chama o banco de dados
+                Database.AtribuirChamado(idChamado, profissionalSelecionado, novoStatus);
+
+                // 4. Atualiza as telas
+                CarregarChamadosNovos();
+                CarregarChamadosAtribuidos();
+
+                // 5. Fecha o painel
+                LimparEFecharPainelAtribuir();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao aplicar a atribuição: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Botão Cancelar do painel de atribuição
+        private void btnAtribuirCancelar_Click(object sender, EventArgs e)
+        {
+            LimparEFecharPainelAtribuir();
+        }
+
+        // Helper para limpar e fechar o painel
+        private void LimparEFecharPainelAtribuir()
+        {
+            _idChamadoParaAtribuir = -1;
+            txtAtribuirTitulo.Text = "";
+            txtAtribuirSolicitante.Text = "";
+            txtAtribuirDescricao.Text = "";
+            lstAtribuirProfissional.DataSource = null;
+            lstAtribuirProfissional.Items.Clear();
+            cmbAtribuirStatus.SelectedIndex = -1;
+            cmbAtribuirStatus.Text = "Selecione";
+
+            // Apenas esconde o painel
+            pnlAtribuirChamado.Visible = false;
         }
 
         // Evento para o COMBOBOX (para Admins)
@@ -566,9 +840,30 @@ namespace SistemaLogin
         private void panel2_Paint(object sender, PaintEventArgs e) { }
         private void panel3_Paint(object sender, PaintEventArgs e) { }
         private void panel6_Paint(object sender, PaintEventArgs e) { }
-        private void pnlRelatorios_Paint(object sender, PaintEventArgs e) { } // <-- Removido o lixo de dentro
-        private void pictureBox2_Click(object sender, EventArgs e) { }
-        private void pictureBox3_Click(object sender, EventArgs e) { }
+        private void pnlRelatorios_Paint(object sender, PaintEventArgs e) { }
+
+        // --- [INÍCIO DA CORREÇÃO] ---
+        // Agora, o clique no PictureBox (ícone) chama o evento do controle que está embaixo dele.
+        private void pictureBox2_Click(object sender, EventArgs e)
+        {
+            // Chama o clique do btnConfiguracoes
+            if (btnConfiguracoes != null)
+                btnConfiguracoes_Click(sender, e);
+        }
+        private void pictureBox3_Click(object sender, EventArgs e)
+        {
+            // Chama o clique do btnAbrirChamado
+            if (btnAbrirChamado != null)
+                btnAbrirChamado_Click(sender, e);
+        }
+        private void pictureBox9_Click(object sender, EventArgs e)
+        {
+            // Chama o clique do lblFiltros
+            if (lblFiltros != null)
+                lblFiltros_Click(sender, e);
+        }
+        // --- [FIM DA CORREÇÃO] ---
+
         private void dgvNovosChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
         private void openFileDialog1_FileOk(object sender, CancelEventArgs e) { }
         private void label13_Click(object sender, EventArgs e) { }
@@ -576,16 +871,10 @@ namespace SistemaLogin
         private void pnlPerfil_Paint(object sender, PaintEventArgs e) { }
         private void lblBoasVindas1_Click(object sender, EventArgs e) { }
 
-        // [CORREÇÃO] Removidos os métodos de relatório que estavam aqui por engano
-        // private void label16_Click(object sender, EventArgs e) { }
-        // private void flowLayoutPanel1_Paint(object sender, PaintEventArgs e) { }
-        // private void chtChamadosPorMes_Click(object sender, EventArgs e) { }
-
 
         #endregion
 
-        // --- [INÍCIO DAS CORREÇÕES FINAIS] ---
-
+        #region Correções Finais (BytesParaImagem, etc.)
         // 1. ADICIONADO MÉTODO 'BytesParaImagem'
         private Image BytesParaImagem(byte[] bytes)
         {
@@ -624,7 +913,142 @@ namespace SistemaLogin
                 }
             }
         }
+        #endregion
 
-        // --- [FIM DAS CORREÇÕES FINAIS] ---
+        // --- [INÍCIO DA LÓGICA DE FILTROS (COM CALENDÁRIO)] ---
+        #region Lógica de Filtros
+
+        // Método auxiliar para carregar os ComboBoxes de filtro
+        private void CarregarComboBoxFiltro(ComboBox cmb, string coluna)
+        {
+            try
+            {
+                // Busca os valores únicos do banco de dados
+                DataTable dtValores = Database.BuscarValoresUnicos(coluna);
+
+                // Cria um "DataRow" artificial para a opção "Selecione"
+                DataRow dr = dtValores.NewRow();
+                dr[coluna] = "Selecione";
+                dtValores.Rows.InsertAt(dr, 0); // Insere no topo da lista
+
+                // Configura o ComboBox
+                cmb.DataSource = dtValores;
+                cmb.DisplayMember = coluna;
+                cmb.ValueMember = coluna;
+                cmb.SelectedIndex = 0; // Deixa "Selecione" como padrão
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Erro ao carregar filtro {coluna}: {ex.Message}");
+            }
+        }
+
+        // Evento de clique do Label "Filtros" (assumindo o nome lblFiltros)
+        private void lblFiltros_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                // 1. Carrega as opções em todos os ComboBoxes
+                CarregarComboBoxFiltro(cmbFiltroPrioridade, "Prioridade");
+                CarregarComboBoxFiltro(cmbFiltroCategoria, "Categoria");
+                CarregarComboBoxFiltro(cmbFiltroSolicitante, "Solicitante");
+                CarregarComboBoxFiltro(cmbFiltroStatus, "Status");
+                CarregarComboBoxFiltro(cmbFiltroEmpresa, "NomeEmpresa");
+                CarregarComboBoxFiltro(cmbFiltroQuemAtuou, "AtribuidoA");
+
+                // Reseta o calendário para o placeholder
+                isDataFiltroSelecionada = false;
+                dtpFiltroData.CustomFormat = "Insira as datas";
+                dtpFiltroData.Value = DateTime.Now;
+
+                // 2. Mostra o painel de filtros por cima de tudo
+                pnlFiltros.Visible = true;
+                pnlFiltros.BringToFront();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao abrir o painel de filtros. Verifique se os controles (pnlFiltros, cmb...) foram criados no Designer.\n\nErro: " + ex.Message);
+            }
+        }
+
+        // Evento do botão "Aplicar"
+        private void btnFiltroAplicar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                // 1. Pega os valores selecionados (ou string vazia se for "Selecione")
+                string prioridade = (cmbFiltroPrioridade.SelectedIndex > 0) ? cmbFiltroPrioridade.Text : "";
+                string categoria = (cmbFiltroCategoria.SelectedIndex > 0) ? cmbFiltroCategoria.Text : "";
+                string solicitante = (cmbFiltroSolicitante.SelectedIndex > 0) ? cmbFiltroSolicitante.Text : "";
+                string status = (cmbFiltroStatus.SelectedIndex > 0) ? cmbFiltroStatus.Text : "";
+                string empresa = (cmbFiltroEmpresa.SelectedIndex > 0) ? cmbFiltroEmpresa.Text : "";
+                string quemAtuou = (cmbFiltroQuemAtuou.SelectedIndex > 0) ? cmbFiltroQuemAtuou.Text : "";
+
+                DateTime? data = null;
+                if (isDataFiltroSelecionada)
+                {
+                    data = dtpFiltroData.Value;
+                }
+
+                // 2. Busca no banco com os filtros
+                DataTable dtFiltrado = Database.BuscarChamadosAtribuidosFiltrados(
+                    prioridade, categoria, solicitante, status, empresa, quemAtuou, data);
+
+                // 3. Atualiza a tabela de baixo
+                dgvChamadosAtribuidos.DataSource = Database.ConverterDataTableParaLista(dtFiltrado);
+
+                // 4. Esconde o painel
+                pnlFiltros.Visible = false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao aplicar filtros: " + ex.Message);
+            }
+        }
+
+        // Evento do botão "Limpar"
+        private void btnFiltroLimpar_Click(object sender, EventArgs e)
+        {
+            // 1. Limpa todas as seleções
+            cmbFiltroPrioridade.SelectedIndex = 0;
+            cmbFiltroCategoria.SelectedIndex = 0;
+            cmbFiltroSolicitante.SelectedIndex = 0;
+            cmbFiltroStatus.SelectedIndex = 0;
+            cmbFiltroEmpresa.SelectedIndex = 0;
+            cmbFiltroQuemAtuou.SelectedIndex = 0;
+
+            // Reseta o calendário
+            isDataFiltroSelecionada = false;
+            dtpFiltroData.CustomFormat = "Insira as datas";
+            dtpFiltroData.Value = DateTime.Now;
+
+            // 2. Recarrega a lista original de chamados
+            CarregarChamadosAtribuidos();
+
+            // 3. Esconde o painel
+            pnlFiltros.Visible = false;
+        }
+
+        // --- [NOVOS EVENTOS PARA O CALENDÁRIO] ---
+
+        // (Verifique se este nome 'dtpFiltroData_ValueChanged' é o mesmo que o Designer criou)
+        private void dtpFiltroData_ValueChanged(object sender, EventArgs e)
+        {
+            // Quando o usuário escolhe uma data, marca que ele selecionou
+            // e muda o formato para mostrar a data.
+            isDataFiltroSelecionada = true;
+            dtpFiltroData.CustomFormat = "dd/MM/yyyy";
+        }
+
+        // (Verifique se este nome 'dtpFiltroData_Enter' é o mesmo que o Designer criou)
+        private void dtpFiltroData_Enter(object sender, EventArgs e)
+        {
+            // Quando o usuário clica, muda para o formato de data
+            // (Isso faz o calendário aparecer corretamente)
+            dtpFiltroData.CustomFormat = "dd/MM/yyyy";
+        }
+
+        #endregion
+        // --- [FIM DA NOVA LÓGICA DE FILTROS] ---
     }
 }
