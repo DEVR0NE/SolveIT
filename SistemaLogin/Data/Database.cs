@@ -19,24 +19,17 @@ namespace SistemaLogin.Data
         public string Telefone { get; set; }
         public DateTime DataCadastro { get; set; }
         public byte[] FotoPerfil { get; set; }
+        public string Login { get; set; }
     }
 
-    // [IMPORTANTE] A classe Chamado precisa estar aqui (ou em um arquivo 'Chamado.cs')
-    // DENTRO do namespace 'SistemaLogin.Data' para corrigir o erro CS0029
     public class Chamado
     {
         public int ID { get; set; }
         public string Titulo { get; set; }
         public string Descricao { get; set; }
-
-        // --- LINHAS ADICIONADAS (DA SUA COLEGA) ---
-        // Nós mantivemos as duas versões (TelaFone e Telefone) para analisar depois
-        public string TelaFone { get; set; }
-        public DateTime DataAbertura { get; set; }
-        public byte[] Imagem { get; set; }
-        // --- FIM DAS LINHAS DELA ---
-
-        // --- SUAS LINHAS (JÁ ESTAVAM AQUI) ---
+        public string TelaFone { get; set; } // (Campo antigo, mantido)
+        public DateTime DataAbertura { get; set; } // (Campo antigo, mantido)
+        public byte[] Imagem { get; set; } // (Campo antigo, mantido)
         public string Prioridade { get; set; }
         public string Categoria { get; set; }
         public string Status { get; set; }
@@ -44,7 +37,9 @@ namespace SistemaLogin.Data
         public string NomeEmpresa { get; set; }
         public string Solicitante { get; set; }
         public string AtribuidoA { get; set; }
+        public string Avaliacao { get; set; } // <-- NOVO
     }
+
 
     internal class Database
     {
@@ -81,19 +76,26 @@ namespace SistemaLogin.Data
                     Email NVARCHAR(100) NOT NULL UNIQUE,
                     Senha NVARCHAR(256) NOT NULL,
                     NomeEmpresa NVARCHAR(100),
-                    TamanhoEmpresa NVARCHAR(50),
+                    TamanhoEmpresa NVARCHAR(50), 
                     Role NVARCHAR(50) NOT NULL DEFAULT 'Usuario',
                     Telefone NVARCHAR(20) NULL,
                     DataCadastro DATETIME NOT NULL DEFAULT GETDATE(),
                     AuthToken NVARCHAR(256) NULL,     
                     TokenExpires DATETIME NULL,       
-                    FotoPerfil VARBINARY(MAX) NULL    
+                    FotoPerfil VARBINARY(MAX) NULL,
+                    CPF NVARCHAR(14) NULL,            
+                    Login NVARCHAR(100) NULL UNIQUE   
                 );";
+
                 string sqlAlterTelefone = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'Telefone') ALTER TABLE Usuarios ADD Telefone NVARCHAR(20) NULL";
                 string sqlAlterData = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'DataCadastro') ALTER TABLE Usuarios ADD DataCadastro DATETIME NOT NULL DEFAULT GETDATE()";
                 string sqlAlterToken = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'AuthToken') ALTER TABLE Usuarios ADD AuthToken NVARCHAR(256) NULL";
                 string sqlAlterExpires = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'TokenExpires') ALTER TABLE Usuarios ADD TokenExpires DATETIME NULL";
                 string sqlAlterFoto = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'FotoPerfil') ALTER TABLE Usuarios ADD FotoPerfil VARBINARY(MAX) NULL";
+                string sqlAlterCPF = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'CPF') ALTER TABLE Usuarios ADD CPF NVARCHAR(14) NULL";
+                string sqlAlterLogin = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'Login') ALTER TABLE Usuarios ADD Login NVARCHAR(100) NULL";
+                string sqlAlterLoginUnique = "IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'UQ_Usuarios_Login' AND object_id = OBJECT_ID('Usuarios')) ALTER TABLE Usuarios ADD CONSTRAINT UQ_Usuarios_Login UNIQUE (Login)";
+
 
                 using (var comando = new SqlCommand(sql, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterTelefone, conexao)) { comando.ExecuteNonQuery(); }
@@ -101,40 +103,90 @@ namespace SistemaLogin.Data
                 using (var comando = new SqlCommand(sqlAlterToken, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterExpires, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterFoto, conexao)) { comando.ExecuteNonQuery(); }
+                using (var comando = new SqlCommand(sqlAlterCPF, conexao)) { comando.ExecuteNonQuery(); }
+                using (var comando = new SqlCommand(sqlAlterLogin, conexao)) { comando.ExecuteNonQuery(); }
+                try { using (var comando = new SqlCommand(sqlAlterLoginUnique, conexao)) { comando.ExecuteNonQuery(); } }
+                catch (Exception) { /* Ignora */ }
             }
         }
 
+        // Sobrecarga antiga (mantida para compatibilidade, mas redireciona)
         public static int RegistrarUsuario(string nome, string email, string senha, string nomeEmpresa, string tamanhoEmpresa)
+        {
+            return RegistrarUsuario(nome, email, senha, nomeEmpresa, null, email);
+        }
+
+        public static int RegistrarUsuario(string nome, string email, string senha, string nomeEmpresa, string cpf, string login)
         {
             CriarTabelaUsuarios();
             using (var conexao = GetConnection())
             {
                 conexao.Open();
                 string senhaHash = GerarHashSHA256(senha);
-                string sql = "INSERT INTO Usuarios (Nome, Email, Senha, NomeEmpresa, TamanhoEmpresa, Role, DataCadastro) VALUES (@Nome, @Email, @Senha, @NomeEmpresa, @TamanhoEmpresa, @Role, @DataCadastro)";
+                string sql = "INSERT INTO Usuarios (Nome, Email, Senha, NomeEmpresa, Role, DataCadastro, CPF, Login) VALUES (@Nome, @Email, @Senha, @NomeEmpresa, @Role, @DataCadastro, @CPF, @Login)";
                 using (var comando = new SqlCommand(sql, conexao))
                 {
                     comando.Parameters.AddWithValue("@Nome", nome);
                     comando.Parameters.AddWithValue("@Email", email);
                     comando.Parameters.AddWithValue("@Senha", senhaHash);
                     comando.Parameters.AddWithValue("@NomeEmpresa", nomeEmpresa);
-                    comando.Parameters.AddWithValue("@TamanhoEmpresa", tamanhoEmpresa);
                     comando.Parameters.AddWithValue("@Role", "Usuario");
                     comando.Parameters.AddWithValue("@DataCadastro", DateTime.Now);
+                    comando.Parameters.AddWithValue("@CPF", (object)cpf ?? DBNull.Value);
+                    comando.Parameters.AddWithValue("@Login", (object)login ?? DBNull.Value);
                     return comando.ExecuteNonQuery();
                 }
             }
         }
 
-        public static UsuarioLogado ValidarLogin(string email, string senha)
+        public static bool LoginJaExiste(string login)
+        {
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    conexao.Open();
+                    string sql = "SELECT COUNT(1) FROM Usuarios WHERE Login = @Login";
+                    using (var comando = new SqlCommand(sql, conexao))
+                    {
+                        comando.Parameters.AddWithValue("@Login", login);
+                        int count = (int)comando.ExecuteScalar();
+                        return count > 0;
+                    }
+                }
+            }
+            catch (Exception) { return false; }
+        }
+
+        public static bool EmailJaExiste(string email)
+        {
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    conexao.Open();
+                    string sql = "SELECT COUNT(1) FROM Usuarios WHERE Email = @Email";
+                    using (var comando = new SqlCommand(sql, conexao))
+                    {
+                        comando.Parameters.AddWithValue("@Email", email);
+                        int count = (int)comando.ExecuteScalar();
+                        return count > 0;
+                    }
+                }
+            }
+            catch (Exception) { return false; }
+        }
+
+        public static UsuarioLogado ValidarLogin(string loginOuEmail, string senha)
         {
             using (var conexao = GetConnection())
             {
                 conexao.Open();
-                string sql = "SELECT * FROM Usuarios WHERE Email = @Email";
+                string sql = "SELECT * FROM Usuarios WHERE Email = @LoginOuEmail OR Login = @LoginOuEmail";
+
                 using (var comando = new SqlCommand(sql, conexao))
                 {
-                    comando.Parameters.AddWithValue("@Email", email);
+                    comando.Parameters.AddWithValue("@LoginOuEmail", loginOuEmail);
                     using (var reader = comando.ExecuteReader())
                     {
                         if (reader.Read())
@@ -151,7 +203,8 @@ namespace SistemaLogin.Data
                                     Email = reader["Email"].ToString(),
                                     Telefone = reader["Telefone"] == DBNull.Value ? "" : reader["Telefone"].ToString(),
                                     DataCadastro = (DateTime)reader["DataCadastro"],
-                                    FotoPerfil = reader["FotoPerfil"] == DBNull.Value ? null : (byte[])reader["FotoPerfil"]
+                                    FotoPerfil = reader["FotoPerfil"] == DBNull.Value ? null : (byte[])reader["FotoPerfil"],
+                                    Login = reader["Login"] == DBNull.Value ? "" : reader["Login"].ToString()
                                 };
                             }
                         }
@@ -161,6 +214,7 @@ namespace SistemaLogin.Data
             return null;
         }
 
+        // Sobrecarga antiga (mantida para compatibilidade)
         public static void AtualizarPerfilUsuario(string emailAtual, string novoNome, string novoTelefone, byte[] novaFoto)
         {
             using (var conexao = GetConnection())
@@ -173,22 +227,56 @@ namespace SistemaLogin.Data
                     comando.Parameters.AddWithValue("@NovoNome", novoNome);
                     comando.Parameters.AddWithValue("@EmailAtual", emailAtual);
                     comando.Parameters.AddWithValue("@NovoTelefone", string.IsNullOrWhiteSpace(novoTelefone) ? (object)DBNull.Value : novoTelefone);
+                    SqlParameter fotoParam = new SqlParameter("@NovaFoto", SqlDbType.VarBinary, -1);
+                    if (novaFoto != null) { fotoParam.Value = novaFoto; }
+                    else { fotoParam.Value = DBNull.Value; }
+                    comando.Parameters.Add(fotoParam);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public static void AtualizarPerfilUsuario(string emailAtual, string novoNome, string novoTelefone, byte[] novaFoto, string novoLogin)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+
+                string checkSql = "SELECT COUNT(1) FROM Usuarios WHERE Login = @NovoLogin AND Email != @EmailAtual";
+                using (var checkCmd = new SqlCommand(checkSql, conexao))
+                {
+                    checkCmd.Parameters.AddWithValue("@NovoLogin", novoLogin);
+                    checkCmd.Parameters.AddWithValue("@EmailAtual", emailAtual);
+                    if ((int)checkCmd.ExecuteScalar() > 0)
+                    {
+                        throw new Exception("Este nome de usuário (Login) já está em uso por outra conta.");
+                    }
+                }
+
+                string sql = @"UPDATE Usuarios 
+                               SET Nome = @NovoNome, 
+                                   Telefone = @NovoTelefone, 
+                                   FotoPerfil = @NovaFoto,
+                                   Login = @NovoLogin
+                               WHERE Email = @EmailAtual";
+
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@NovoNome", novoNome);
+                    comando.Parameters.AddWithValue("@EmailAtual", emailAtual);
+                    comando.Parameters.AddWithValue("@NovoTelefone", string.IsNullOrWhiteSpace(novoTelefone) ? (object)DBNull.Value : novoTelefone);
+                    comando.Parameters.AddWithValue("@NovoLogin", novoLogin);
 
                     SqlParameter fotoParam = new SqlParameter("@NovaFoto", SqlDbType.VarBinary, -1);
-                    if (novaFoto != null)
-                    {
-                        fotoParam.Value = novaFoto;
-                    }
-                    else
-                    {
-                        fotoParam.Value = DBNull.Value;
-                    }
+                    if (novaFoto != null) { fotoParam.Value = novaFoto; }
+                    else { fotoParam.Value = DBNull.Value; }
                     comando.Parameters.Add(fotoParam);
 
                     comando.ExecuteNonQuery();
                 }
             }
         }
+
 
         #region MÉTODOS DE CHAMADOS
 
@@ -209,9 +297,15 @@ namespace SistemaLogin.Data
                         DataCriacao DATETIME NOT NULL,
                         NomeEmpresa NVARCHAR(100),
                         Solicitante NVARCHAR(100),
-                        AtribuidoA NVARCHAR(100)
+                        AtribuidoA NVARCHAR(100),
+                        Avaliacao NVARCHAR(50) NULL 
                     );";
+
+                // --- NOVO SCRIPT ALTER ---
+                string sqlAlterAvaliacao = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Chamados' AND COLUMN_NAME = 'Avaliacao') ALTER TABLE Chamados ADD Avaliacao NVARCHAR(50) NULL";
+
                 using (var comando = new SqlCommand(sql, conexao)) { comando.ExecuteNonQuery(); }
+                using (var comando = new SqlCommand(sqlAlterAvaliacao, conexao)) { comando.ExecuteNonQuery(); }
             }
         }
 
@@ -240,6 +334,7 @@ namespace SistemaLogin.Data
             }
         }
 
+        // Para Admin/Agente (Tabela 1)
         public static DataTable BuscarChamadosNovos()
         {
             CriarTabelaChamados();
@@ -264,8 +359,63 @@ namespace SistemaLogin.Data
             return dataTable;
         }
 
-        // --- [INÍCIO DA CORREÇÃO] ---
-        // Método modificado para aceitar um nome de agente opcional
+        // --- NOVO MÉTODO ---
+        // Para a Tabela 1 (Minhas Solicitações) do Usuário
+        public static DataTable BuscarMinhasSolicitacoes(string nomeSolicitante)
+        {
+            CriarTabelaChamados();
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    string sql = @"SELECT * FROM Chamados 
+                                   WHERE Solicitante = @NomeSolicitante 
+                                   AND (Status != 'Encerrado' AND Status != 'Resolvido' AND Status != 'Fechado' AND Status != 'Cancelado')
+                                   ORDER BY Id DESC";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.SelectCommand.Parameters.AddWithValue("@NomeSolicitante", nomeSolicitante);
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar 'Minhas Solicitações': " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        // --- NOVO MÉTODO ---
+        // Para a Tabela 2 (Encerrados) do Usuário
+        public static DataTable BuscarMeusEncerrados(string nomeSolicitante)
+        {
+            CriarTabelaChamados();
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    string sql = @"SELECT * FROM Chamados 
+                                   WHERE Solicitante = @NomeSolicitante 
+                                   AND (Status = 'Encerrado' OR Status = 'Resolvido' OR Status = 'Fechado' OR Status = 'Cancelado')
+                                   ORDER BY Id DESC";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.SelectCommand.Parameters.AddWithValue("@NomeSolicitante", nomeSolicitante);
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar 'Meus Encerrados': " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        // Para Admin/Agente (Tabela 2)
         public static DataTable BuscarChamadosAtribuidos(string nomeAgente = null)
         {
             CriarTabelaChamados();
@@ -275,14 +425,14 @@ namespace SistemaLogin.Data
 
             if (string.IsNullOrEmpty(nomeAgente))
             {
-                // Lógica do Admin: buscar todos os chamados atribuídos
+                // Admin vê todos
                 sql = @"SELECT * FROM Chamados 
                         WHERE AtribuidoA IS NOT NULL 
                         ORDER BY Id DESC";
             }
             else
             {
-                // Lógica do Agente: buscar apenas os chamados dele
+                // Agente vê apenas os dele
                 sql = @"SELECT * FROM Chamados 
                         WHERE AtribuidoA = @NomeAgente 
                         ORDER BY Id DESC";
@@ -312,7 +462,6 @@ namespace SistemaLogin.Data
             }
             return dataTable;
         }
-        // --- [FIM DA CORREÇÃO] ---
 
         public static void AtribuirChamado(int idChamado, string nomeAgente, string novoStatus)
         {
@@ -353,8 +502,7 @@ namespace SistemaLogin.Data
             return dataTable;
         }
 
-        // --- [INÍCIO DE NOVO MÉTODO] ---
-        // Novo método para a tela "Meus Chamados" do Agente
+        // Sobrecarga mantida (embora não usada ativamente pelo fluxo principal do Admin)
         public static DataTable BuscarTodosOsChamados(string nomeAgente)
         {
             CriarTabelaChamados();
@@ -362,7 +510,6 @@ namespace SistemaLogin.Data
             string sql;
             var parametros = new List<SqlParameter>();
 
-            // Lógica do Agente: buscar apenas os dele
             sql = @"SELECT * FROM Chamados 
                     WHERE AtribuidoA = @NomeAgente 
                     ORDER BY Id DESC";
@@ -388,7 +535,6 @@ namespace SistemaLogin.Data
             }
             return dataTable;
         }
-        // --- [FIM DE NOVO MÉTODO] ---
         #endregion
 
         #region MÉTODOS DE TOKEN
@@ -431,7 +577,8 @@ namespace SistemaLogin.Data
                                 Email = reader["Email"].ToString(),
                                 Telefone = reader["Telefone"] == DBNull.Value ? "" : reader["Telefone"].ToString(),
                                 DataCadastro = (DateTime)reader["DataCadastro"],
-                                FotoPerfil = reader["FotoPerfil"] == DBNull.Value ? null : (byte[])reader["FotoPerfil"]
+                                FotoPerfil = reader["FotoPerfil"] == DBNull.Value ? null : (byte[])reader["FotoPerfil"],
+                                Login = reader["Login"] == DBNull.Value ? "" : reader["Login"].ToString()
                             };
                         }
                     }
@@ -477,7 +624,8 @@ namespace SistemaLogin.Data
                     Data = Convert.ToDateTime(row["DataCriacao"]),
                     NomeEmpresa = row["NomeEmpresa"].ToString(),
                     Solicitante = row["Solicitante"].ToString(),
-                    AtribuidoA = row["AtribuidoA"] != DBNull.Value ? row["AtribuidoA"].ToString() : "Não Atribuído"
+                    AtribuidoA = row["AtribuidoA"] != DBNull.Value ? row["AtribuidoA"].ToString() : "Não Atribuído",
+                    Avaliacao = row["Avaliacao"] != DBNull.Value ? row["Avaliacao"].ToString() : "-" // <-- [CORREÇÃO] Usando "-" como padrão
                 };
                 listaChamados.Add(c);
             }
@@ -507,8 +655,6 @@ namespace SistemaLogin.Data
         }
 
         // --- Métodos de Filtro ---
-
-        // 1. Método genérico para buscar valores únicos para os ComboBoxes
         public static DataTable BuscarValoresUnicos(string coluna)
         {
             DataTable dataTable = new DataTable();
@@ -516,7 +662,16 @@ namespace SistemaLogin.Data
             {
                 using (var conexao = GetConnection())
                 {
-                    string sql = $"SELECT DISTINCT {coluna} FROM Chamados WHERE {coluna} IS NOT NULL AND {coluna} != ''";
+                    string sql;
+                    if (coluna == "Avaliacao")
+                    {
+                        sql = $"SELECT DISTINCT ISNULL(NULLIF({coluna}, ''), 'Sem Avaliação') AS {coluna} FROM Chamados";
+                    }
+                    else
+                    {
+                        sql = $"SELECT DISTINCT {coluna} FROM Chamados WHERE {coluna} IS NOT NULL AND {coluna} != ''";
+                    }
+
                     using (var adapter = new SqlDataAdapter(sql, conexao))
                     {
                         adapter.Fill(dataTable);
@@ -530,7 +685,7 @@ namespace SistemaLogin.Data
             return dataTable;
         }
 
-        // 2. Método principal que busca os chamados com base nos filtros
+        // Filtro do Admin/Agente
         public static DataTable BuscarChamadosAtribuidosFiltrados(
             string prioridade, string categoria, string solicitante,
             string status, string empresa, string quemAtuou, DateTime? data)
@@ -594,6 +749,78 @@ namespace SistemaLogin.Data
             catch (Exception ex)
             {
                 MessageBox.Show("Erro ao aplicar os filtros: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        // --- [NOVO MÉTODO] ---
+        // Filtro do Usuário (Encerrados)
+        public static DataTable BuscarChamadosEncerradosFiltrados(
+            string nomeSolicitante, string prioridade, string categoria,
+            string quemAtuou, string avaliacao, DateTime? data)
+        {
+            CriarTabelaChamados();
+            DataTable dataTable = new DataTable();
+
+            string sql = @"SELECT * FROM Chamados 
+                           WHERE Solicitante = @Solicitante 
+                           AND (Status = 'Fechado' OR Status = 'Resolvido' OR Status = 'Cancelado' OR Status = 'Encerrado')";
+
+            var parametros = new List<SqlParameter>();
+            parametros.Add(new SqlParameter("@Solicitante", nomeSolicitante));
+
+            if (!string.IsNullOrEmpty(prioridade))
+            {
+                sql += " AND Prioridade = @Prioridade";
+                parametros.Add(new SqlParameter("@Prioridade", prioridade));
+            }
+            if (!string.IsNullOrEmpty(categoria))
+            {
+                sql += " AND Categoria = @Categoria";
+                parametros.Add(new SqlParameter("@Categoria", categoria));
+            }
+            if (!string.IsNullOrEmpty(quemAtuou))
+            {
+                sql += " AND AtribuidoA = @AtribuidoA";
+                parametros.Add(new SqlParameter("@AtribuidoA", quemAtuou));
+            }
+            if (!string.IsNullOrEmpty(avaliacao))
+            {
+                if (avaliacao == "Sem Avaliação" || avaliacao == "-")
+                {
+                    sql += " AND (Avaliacao IS NULL OR Avaliacao = '-' OR Avaliacao = '')";
+                }
+                else
+                {
+                    sql += " AND Avaliacao = @Avaliacao";
+                    parametros.Add(new SqlParameter("@Avaliacao", avaliacao));
+                }
+            }
+            if (data.HasValue)
+            {
+                sql += " AND CONVERT(date, DataCriacao) = CONVERT(date, @Data)";
+                parametros.Add(new SqlParameter("@Data", data.Value.Date));
+            }
+
+            sql += " ORDER BY Id DESC";
+
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    using (var comando = new SqlCommand(sql, conexao))
+                    {
+                        comando.Parameters.AddRange(parametros.ToArray());
+                        using (var adapter = new SqlDataAdapter(comando))
+                        {
+                            adapter.Fill(dataTable);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao aplicar os filtros de usuário: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return dataTable;
         }

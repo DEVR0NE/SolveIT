@@ -5,24 +5,24 @@ using System.Windows.Forms;
 using System.Security.Cryptography;
 using System.Text;
 using SistemaLogin.Data;
+using System.Collections.Generic;
+using System.Linq;
+using System.Globalization; // --- NOVO --- (Para remover acentos)
 
 namespace SistemaLogin
 {
     public partial class SistemaRegistro : Form
     {
-        // --- [INÍCIO DA CORREÇÃO 1] ---
-        // Flag para controlar se estamos fechando de propósito (navegando)
-        // ou se o usuário clicou no "X"
         private bool isNavigation = false;
-        // --- [FIM DA CORREÇÃO 1] ---
+        private Random random = new Random(); // Gerador de números aleatórios
 
-        // Define as constantes de placeholder
-        private const string PlaceholderNome = "Seu nome";
-        private const string PlaceholderEmail = "seunome@empresa.com";
+        // --- Constantes de Placeholder ---
+        private const string PlaceholderNome = "Seu nome completo";
+        private const string PlaceholderEmail = "seumail@empresa.com";
         private const string PlaceholderSenha = "Crie uma senha";
         private const string PlaceholderConfirmarSenha = "Repita a senha";
         private const string PlaceholderNomeEmpresa = "Nome da empresa";
-        private const string PlaceholderTamanhoEmpresa = "Selecione as opções";
+        private const string PlaceholderLogin = "Escolha um login ou digite o seu"; // <-- De volta
 
         public SistemaRegistro()
         {
@@ -36,8 +36,10 @@ namespace SistemaLogin
 
         #region Placeholder and UI Events
         private void SistemaRegistro_Load(object sender, EventArgs e) { SetupAllPlaceholders(); }
+
         private void SetupAllPlaceholders()
         {
+            // Campos de Texto
             txtNome.Text = PlaceholderNome;
             txtNome.ForeColor = Color.Gray;
             txtEmail.Text = PlaceholderEmail;
@@ -50,16 +52,17 @@ namespace SistemaLogin
             txtConfirmarSenha.UseSystemPasswordChar = false;
             txtNomeEmpresa.Text = PlaceholderNomeEmpresa;
             txtNomeEmpresa.ForeColor = Color.Gray;
-            cmbTamanhoEmpresa.Items.Clear();
-            cmbTamanhoEmpresa.Items.Add(PlaceholderTamanhoEmpresa);
-            cmbTamanhoEmpresa.Items.Add("1-10 funcionários");
-            cmbTamanhoEmpresa.Items.Add("11-50 funcionários");
-            cmbTamanhoEmpresa.Items.Add("51-200 funcionários");
-            cmbTamanhoEmpresa.Items.Add("201+ funcionários");
-            cmbTamanhoEmpresa.Text = PlaceholderTamanhoEmpresa;
-            cmbTamanhoEmpresa.ForeColor = Color.Gray;
+
+            mtxCPF.ForeColor = Color.Gray;
+
+            // --- DE VOLTA: ComboBox (cmbLoginSugerido) ---
+            cmbLoginSugerido.Items.Clear();
+            cmbLoginSugerido.Text = PlaceholderLogin;
+            cmbLoginSugerido.ForeColor = Color.Gray;
+
+            // Eventos
             txtNome.Enter += txtNome_Enter;
-            txtNome.Leave += txtNome_Leave;
+            txtNome.Leave += txtNome_Leave; // <-- Gatilho principal
             txtEmail.Enter += txtEmail_Enter;
             txtEmail.Leave += txtEmail_Leave;
             txtSenha.Enter += txtSenha_Enter;
@@ -68,82 +71,320 @@ namespace SistemaLogin
             txtConfirmarSenha.Leave += txtConfirmarSenha_Leave;
             txtNomeEmpresa.Enter += txtNomeEmpresa_Enter;
             txtNomeEmpresa.Leave += txtNomeEmpresa_Leave;
-            cmbTamanhoEmpresa.Enter += cmbTamanhoEmpresa_Enter;
-            cmbTamanhoEmpresa.Leave += cmbTamanhoEmpresa_Leave;
+
+            mtxCPF.Enter += mtxCPF_Enter;
+            mtxCPF.Leave += mtxCPF_Leave;
+            mtxCPF.Click += mtxCPF_Click;
+
+            // --- DE VOLTA: Evento do ComboBox de Login ---
+            cmbLoginSugerido.Enter += cmbLoginSugerido_Enter;
+            cmbLoginSugerido.Leave += cmbLoginSugerido_Leave;
         }
-        private void txtNome_Enter(object sender, EventArgs e) { if (txtNome.Text == PlaceholderNome) { txtNome.Text = ""; txtNome.ForeColor = Color.Black; } }
-        private void txtNome_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(txtNome.Text)) { txtNome.Text = PlaceholderNome; txtNome.ForeColor = Color.Gray; } }
-        private void txtEmail_Enter(object sender, EventArgs e) { if (txtEmail.Text == PlaceholderEmail) { txtEmail.Text = ""; txtEmail.ForeColor = Color.Black; } }
-        private void txtEmail_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(txtEmail.Text)) { txtEmail.Text = PlaceholderEmail; txtEmail.ForeColor = Color.Gray; } }
+
+        #region Handlers de Placeholder
+        // ... (Handlers de Senha, ConfirmarSenha, NomeEmpresa estão iguais) ...
+
+        private void txtNome_Enter(object sender, EventArgs e)
+        {
+            if (txtNome.Text == PlaceholderNome) { txtNome.Text = ""; txtNome.ForeColor = Color.Black; }
+        }
+
+        // --- HANDLER 'txtNome_Leave' MODIFICADO ---
+        private void txtNome_Leave(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(txtNome.Text))
+            {
+                txtNome.Text = PlaceholderNome; txtNome.ForeColor = Color.Gray;
+            }
+            else
+            {
+                // --- GATILHO DAS SUGESTÕES ---
+                GerarSugestoesLogin();
+            }
+        }
+
         private void txtNomeEmpresa_Enter(object sender, EventArgs e) { if (txtNomeEmpresa.Text == PlaceholderNomeEmpresa) { txtNomeEmpresa.Text = ""; txtNomeEmpresa.ForeColor = Color.Black; } }
         private void txtNomeEmpresa_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(txtNomeEmpresa.Text)) { txtNomeEmpresa.Text = PlaceholderNomeEmpresa; txtNomeEmpresa.ForeColor = Color.Gray; } }
         private void txtSenha_Enter(object sender, EventArgs e) { if (txtSenha.Text == PlaceholderSenha) { txtSenha.Text = ""; txtSenha.ForeColor = Color.Black; txtSenha.UseSystemPasswordChar = true; } }
         private void txtSenha_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(txtSenha.Text)) { txtSenha.UseSystemPasswordChar = false; txtSenha.Text = PlaceholderSenha; txtSenha.ForeColor = Color.Gray; } }
         private void txtConfirmarSenha_Enter(object sender, EventArgs e) { if (txtConfirmarSenha.Text == PlaceholderConfirmarSenha) { txtConfirmarSenha.Text = ""; txtConfirmarSenha.ForeColor = Color.Black; txtConfirmarSenha.UseSystemPasswordChar = true; } }
         private void txtConfirmarSenha_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(txtConfirmarSenha.Text)) { txtConfirmarSenha.UseSystemPasswordChar = false; txtConfirmarSenha.Text = PlaceholderConfirmarSenha; txtConfirmarSenha.ForeColor = Color.Gray; } }
-        private void cmbTamanhoEmpresa_Enter(object sender, EventArgs e) { if (cmbTamanhoEmpresa.Text == PlaceholderTamanhoEmpresa) { cmbTamanhoEmpresa.Text = ""; cmbTamanhoEmpresa.ForeColor = Color.Black; } }
-        private void cmbTamanhoEmpresa_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(cmbTamanhoEmpresa.Text) || cmbTamanhoEmpresa.Text == PlaceholderTamanhoEmpresa) { cmbTamanhoEmpresa.Text = PlaceholderTamanhoEmpresa; cmbTamanhoEmpresa.ForeColor = Color.Gray; } }
+
+        // --- Handlers de CPF e Email (sem mudanças na lógica de sugestão) ---
+        private void txtEmail_Enter(object sender, EventArgs e) { if (txtEmail.Text == PlaceholderEmail) { txtEmail.Text = ""; txtEmail.ForeColor = Color.Black; } }
+        private void txtEmail_Leave(object sender, EventArgs e) { if (string.IsNullOrWhiteSpace(txtEmail.Text)) { txtEmail.Text = PlaceholderEmail; txtEmail.ForeColor = Color.Gray; } }
+
+        private void mtxCPF_Enter(object sender, EventArgs e)
+        {
+            mtxCPF.ForeColor = Color.Black;
+            this.BeginInvoke((MethodInvoker)delegate { mtxCPF.Select(0, 0); });
+        }
+        private void mtxCPF_Click(object sender, EventArgs e)
+        {
+            if (mtxCPF.Text == "   .   .   -") { mtxCPF.Select(0, 0); }
+        }
+        private void mtxCPF_Leave(object sender, EventArgs e)
+        {
+            if (!mtxCPF.MaskCompleted && mtxCPF.Text == "   .   .   -") { mtxCPF.ForeColor = Color.Gray; }
+        }
+
+        // --- DE VOLTA: Handlers do cmbLoginSugerido ---
+        private void cmbLoginSugerido_Enter(object sender, EventArgs e)
+        {
+            if (cmbLoginSugerido.Text == PlaceholderLogin)
+            {
+                cmbLoginSugerido.Text = "";
+                cmbLoginSugerido.ForeColor = Color.Black;
+            }
+        }
+
+        private void cmbLoginSugerido_Leave(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(cmbLoginSugerido.Text))
+            {
+                cmbLoginSugerido.Text = PlaceholderLogin;
+                cmbLoginSugerido.ForeColor = Color.Gray;
+            }
+        }
+        #endregion
+
         #endregion
 
         #region UI Navigation and Features
-
-        // --- [INÍCIO DA CORREÇÃO 2] ---
+        // ... (linkLabel1_LinkClicked, SistemaRegistro_FormClosing, picVerSenha_Click estão iguais) ...
         private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            this.isNavigation = true; // Avisa que estamos fechando de propósito
-            this.Close(); // A TelaLogin original vai reaparecer sozinha
+            this.isNavigation = true;
+            this.Close();
         }
 
-        // --- [INÍCIO DA CORREÇÃO 3] ---
         private void SistemaRegistro_FormClosing(object sender, FormClosingEventArgs e)
         {
-            // Se estamos fechando de propósito (clicando em "Voltar" ou "Criar"),
-            // não pergunte nada, apenas feche.
-            if (this.isNavigation)
-            {
-                return;
-            }
-
-            // Se o usuário clicou no "X" da janela, aí sim pergunte:
+            if (this.isNavigation) { return; }
             DialogResult resultado = MessageBox.Show("Você tem certeza que deseja sair?", "Confirmar saída", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (resultado == DialogResult.No)
             {
-                e.Cancel = true; // Cancela o fechamento da janela
+                e.Cancel = true;
             }
         }
-        // --- [FIM DA CORREÇÃO 2 & 3] ---
 
-        private void picVerSenha_Click(object sender, EventArgs e) { if (txtSenha.UseSystemPasswordChar) { txtSenha.UseSystemPasswordChar = false; txtConfirmarSenha.UseSystemPasswordChar = false; picVerSenha.Image = Properties.Resources.olho; } else { txtSenha.UseSystemPasswordChar = true; txtConfirmarSenha.UseSystemPasswordChar = true; picVerSenha.Image = Properties.Resources.escondido; } }
+        private void picVerSenha_Click(object sender, EventArgs e)
+        {
+            if (txtSenha.UseSystemPasswordChar)
+            {
+                txtSenha.UseSystemPasswordChar = false;
+                txtConfirmarSenha.UseSystemPasswordChar = false;
+                // picVerSenha.Image = Properties.Resources.olho; 
+            }
+            else
+            {
+                txtSenha.UseSystemPasswordChar = true;
+                txtConfirmarSenha.UseSystemPasswordChar = true;
+                // picVerSenha.Image = Properties.Resources.escondido; 
+            }
+        }
         #endregion
 
+        #region Lógica de Sugestão de Login (Baseado no Nome)
+
+        // --- NOVO MÉTODO (Helper para limpar acentos e caracteres especiais) ---
+        private string LimparString(string texto)
+        {
+            if (string.IsNullOrEmpty(texto)) return "";
+
+            // Normaliza para remover acentos
+            var normalizedString = texto.Normalize(NormalizationForm.FormD);
+            var stringBuilder = new StringBuilder();
+            foreach (var c in normalizedString)
+            {
+                var unicodeCategory = CharUnicodeInfo.GetUnicodeCategory(c);
+                if (unicodeCategory != UnicodeCategory.NonSpacingMark)
+                {
+                    stringBuilder.Append(c);
+                }
+            }
+            // Substitui caracteres especiais (exceto _ e .) e converte para minúsculo
+            string limpo = stringBuilder.ToString().Normalize(NormalizationForm.FormC);
+            limpo = Regex.Replace(limpo.ToLower(), @"[^a-z0-9_.-]+", "");
+            return limpo;
+        }
+
+
+        // --- NOVO MÉTODO (Gerar Sugestões de Login) ---
+        private void GerarSugestoesLogin()
+        {
+            cmbLoginSugerido.Items.Clear();
+            var sugestoes = new HashSet<string>(); // Evita duplicatas
+
+            string nomeCompleto = txtNome.Text;
+            if (string.IsNullOrWhiteSpace(nomeCompleto) || nomeCompleto == PlaceholderNome)
+                return;
+
+            string[] partes = nomeCompleto.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            string pNome = LimparString(partes[0]);
+            string uNome = "";
+
+            if (partes.Length > 1)
+            {
+                uNome = LimparString(partes[partes.Length - 1]);
+            }
+
+            // Se não tiver nome ou sobrenome limpos, não faz nada
+            if (string.IsNullOrWhiteSpace(pNome)) return;
+
+            // Gerar 3 números aleatórios
+            string numAleatorio = random.Next(100, 1000).ToString(); // ex: "123"
+
+            // --- GERAÇÃO DAS SUGESTÕES ---
+
+            if (partes.Length > 1) // Tem nome e sobrenome
+            {
+                // Formato 1: nome.sobrenome
+                sugestoes.Add($"{pNome}.{uNome}");
+                // Formato 2: nome_sobrenome
+                sugestoes.Add($"{pNome}_{uNome}");
+
+                // Formato 3: n.sobrenome
+                sugestoes.Add($"{pNome.Substring(0, 1)}.{uNome}");
+                // Formato 4: n_sobrenome
+                sugestoes.Add($"{pNome.Substring(0, 1)}_{uNome}");
+
+                // Formato 5: nome.sobrenome123
+                sugestoes.Add($"{pNome}.{uNome}{numAleatorio}");
+                // Formato 6: nome_sobrenome123
+                sugestoes.Add($"{pNome}_{uNome}{numAleatorio}");
+            }
+            else // Só tem um nome
+            {
+                sugestoes.Add($"{pNome}");
+                sugestoes.Add($"{pNome}{numAleatorio}");
+            }
+
+
+            // --- Validação e Adição no ComboBox ---
+            foreach (string s in sugestoes)
+            {
+                if (string.IsNullOrWhiteSpace(s) || s.Length < 3) continue;
+
+                // Verifica no banco se a SUGESTÃO já existe
+                if (!Database.LoginJaExiste(s))
+                {
+                    cmbLoginSugerido.Items.Add(s);
+                }
+            }
+
+            // --- Define o resultado ---
+            if (cmbLoginSugerido.Items.Count > 0)
+            {
+                cmbLoginSugerido.SelectedIndex = 0; // Mostra a primeira sugestão válida
+                cmbLoginSugerido.ForeColor = Color.Black;
+            }
+            else
+            {
+                // Se NENHUMA sugestão for válida (todas já existem)
+                // Cria uma aleatória final e verifica
+                string loginFallback = $"{pNome}{uNome}{random.Next(1000, 9999)}";
+
+                if (!Database.LoginJaExiste(loginFallback))
+                {
+                    cmbLoginSugerido.Items.Add(loginFallback);
+                    cmbLoginSugerido.SelectedIndex = 0;
+                    cmbLoginSugerido.ForeColor = Color.Black;
+                }
+                else
+                {
+                    cmbLoginSugerido.Text = "Sugestões indisponíveis";
+                    cmbLoginSugerido.ForeColor = Color.Red;
+                }
+            }
+        }
+
+        #endregion
+
+
+        // --- MÉTODO 'btnCriarConta_Click' MODIFICADO ---
         private void btnCriarConta_Click(object sender, EventArgs e)
         {
-            #region Validações
-            if (txtNome.Text == PlaceholderNome || string.IsNullOrWhiteSpace(txtNome.Text) || txtEmail.Text == PlaceholderEmail || string.IsNullOrWhiteSpace(txtEmail.Text) || txtSenha.Text == PlaceholderSenha || string.IsNullOrWhiteSpace(txtSenha.Text) || txtConfirmarSenha.Text == PlaceholderConfirmarSenha || string.IsNullOrWhiteSpace(txtConfirmarSenha.Text) || txtNomeEmpresa.Text == PlaceholderNomeEmpresa || string.IsNullOrWhiteSpace(txtNomeEmpresa.Text) || cmbTamanhoEmpresa.Text == PlaceholderTamanhoEmpresa) { MessageBox.Show("Por favor, preencha todos os campos obrigatórios.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+            #region Validações 
+            if (txtNome.Text == PlaceholderNome || string.IsNullOrWhiteSpace(txtNome.Text) ||
+                txtEmail.Text == PlaceholderEmail || string.IsNullOrWhiteSpace(txtEmail.Text) ||
+                txtSenha.Text == PlaceholderSenha || string.IsNullOrWhiteSpace(txtSenha.Text) ||
+                txtConfirmarSenha.Text == PlaceholderConfirmarSenha || string.IsNullOrWhiteSpace(txtConfirmarSenha.Text) ||
+                txtNomeEmpresa.Text == PlaceholderNomeEmpresa || string.IsNullOrWhiteSpace(txtNomeEmpresa.Text) ||
+                !mtxCPF.MaskCompleted ||
+                cmbLoginSugerido.Text == PlaceholderLogin || string.IsNullOrWhiteSpace(cmbLoginSugerido.Text)) // <-- Valida o ComboBox
+            {
+                MessageBox.Show("Por favor, preencha todos os campos obrigatórios.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            // ... (Validações de Nome, formato de Email, Senha, Nome Empresa iguais) ...
             if (txtNome.Text.Trim().Length < 3) { MessageBox.Show("O nome deve ter pelo menos 3 caracteres.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
-            try { var addr = new System.Net.Mail.MailAddress(txtEmail.Text); if (addr.Address != txtEmail.Text.Trim()) throw new Exception(); } catch { MessageBox.Show("O formato do e-mail é inválido.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+
+            try { var addr = new System.Net.Mail.MailAddress(txtEmail.Text); if (addr.Address != txtEmail.Text.Trim()) throw new Exception(); }
+            catch { MessageBox.Show("O formato do e-mail é inválido.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+
             if (txtSenha.Text.Length < 6) { MessageBox.Show("A senha deve ter pelo menos 6 caracteres.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
             if (txtSenha.Text != txtConfirmarSenha.Text) { MessageBox.Show("As senhas não coincidem. Por favor, verifique.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
             if (txtNomeEmpresa.Text.Trim().Length < 2) { MessageBox.Show("O nome da empresa deve ter pelo menos 2 caracteres.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+
+            // --- VALIDAÇÃO FINAL (Verifica o email E o login ANTES de salvar) ---
+            string emailFinal = txtEmail.Text.Trim();
+            string loginFinal = LimparString(cmbLoginSugerido.Text.Trim()); // Limpa o login final
+
+            if (Database.EmailJaExiste(emailFinal))
+            {
+                MessageBox.Show("Este e-mail já está cadastrado.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (loginFinal.Length < 3)
+            {
+                MessageBox.Show("O login deve ter pelo menos 3 caracteres.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (Database.LoginJaExiste(loginFinal))
+            {
+                MessageBox.Show("Este login já está em uso. Por favor, escolha outro da lista ou digite um novo.", "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                GerarSugestoesLogin(); // Gera novas sugestões (com novos números aleatórios)
+                return;
+            }
+
             #endregion
 
             try
             {
-                Database.RegistrarUsuario(txtNome.Text.Trim(), txtEmail.Text.Trim(), txtSenha.Text, txtNomeEmpresa.Text.Trim(), cmbTamanhoEmpresa.Text);
+                Database.RegistrarUsuario(
+                    txtNome.Text.Trim(),
+                    emailFinal, // Email
+                    txtSenha.Text,
+                    txtNomeEmpresa.Text.Trim(),
+                    mtxCPF.Text,
+                    loginFinal // Login
+                );
+
                 MessageBox.Show("Conta criada com sucesso! Você será redirecionado para a tela de login.", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                // --- [INÍCIO DA CORREÇÃO 4] ---
-                this.isNavigation = true; // Avisa que estamos fechando de propósito
-                this.Close(); // A TelaLogin original vai reaparecer sozinha
-                // --- [FIM DA CORREÇÃO 4] ---
+                this.isNavigation = true;
+                this.Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ocorreu um erro ao criar a conta. Detalhes do erro: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (ex.Message.Contains("UNIQUE constraint"))
+                {
+                    if (ex.Message.Contains("UQ_Usuarios_Login")) { MessageBox.Show("Ocorreu um erro: Este Login já está em uso. Por favor, escolha outro.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                    else if (ex.Message.Contains("UNIQUE") && ex.Message.Contains("Email")) { MessageBox.Show("Ocorreu um erro: Este E-mail já está cadastrado.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                    else { MessageBox.Show("Ocorreu um erro de duplicidade: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                }
+                else
+                {
+                    MessageBox.Show("Ocorreu um erro ao criar a conta. Detalhes do erro: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
         }
 
-        // --- MÉTODOS VAZIOS ADICIONADOS PARA CORRIGIR ERROS DO DESIGNER ---
+        #region Métodos Vazios do Designer (Pode ignorar)
         private void txtSenha_TextChanged(object sender, EventArgs e) { }
         private void txtConfirmarSenha_TextChanged(object sender, EventArgs e) { }
         private void label2_Click(object sender, EventArgs e) { }
@@ -151,5 +392,10 @@ namespace SistemaLogin
         private void label6_Click(object sender, EventArgs e) { }
         private void label8_Click(object sender, EventArgs e) { }
         private void label9_Click(object sender, EventArgs e) { }
+
+        // Se você removeu o cmbTamanhoEmpresa do design, pode apagar estes
+        private void cmbTamanhoEmpresa_Enter(object sender, EventArgs e) { }
+        private void cmbTamanhoEmpresa_Leave(object sender, EventArgs e) { }
+        #endregion
     }
 }
