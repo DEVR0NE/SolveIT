@@ -38,12 +38,16 @@ namespace SistemaLogin
         private const string PlaceholderPerfilArea = "Help desk";
         private const string PlaceholderPerfilDataCadastro = "00/00/0000";
 
+        // Adições/alterações para filtro da tela "Todos os Chamados"
+
+        private List<Chamado> _todosChamadosCache = null;
+        private bool isTdsDataSelecionada = false;
+
         public TelaPrincipal(UsuarioLogado usuario)
         {
             InitializeComponent();
 
             this.usuarioLogado = usuario;
-
             SetupPermissoes();
 
             dgvNovosChamados.AutoGenerateColumns = false;
@@ -58,15 +62,74 @@ namespace SistemaLogin
             lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0];
 
             // --- CARREGAMENTO CORRIGIDO ---
-            // A lógica de qual painel mostrar já está no SetupPermissoes
             MostrarPainel(pnlDashboard);
-            CarregarChamadosNovos(); // (Agora chama o método certo baseado no role)
-            CarregarChamadosAtribuidos(); // (Agora chama o método certo baseado no role)
+            CarregarChamadosNovos();
+            CarregarChamadosAtribuidos();
             // --- FIM DA CORREÇÃO ---
 
             SetupAbrirChamadoPlaceholders();
             SetupPerfilPlaceholders();
+
+            // Setup e mapeamento para a grid "Todos os Chamados"
+            SetupGridStyles(dgvTodosOsChamados);
+            dgvTodosOsChamados.AutoGenerateColumns = false;
+
+            // Mapeie as colunas para as propriedades do seu model Chamado
+            if (dgvTodosOsChamados.Columns["ColunID"] != null) dgvTodosOsChamados.Columns["ColunID"].DataPropertyName = "ID";
+            if (dgvTodosOsChamados.Columns["ColunTitulo"] != null) dgvTodosOsChamados.Columns["ColunTitulo"].DataPropertyName = "Titulo";
+            if (dgvTodosOsChamados.Columns["ColunPrioridade"] != null) dgvTodosOsChamados.Columns["ColunPrioridade"].DataPropertyName = "Prioridade";
+            if (dgvTodosOsChamados.Columns["ColunCategoria"] != null) dgvTodosOsChamados.Columns["ColunCategoria"].DataPropertyName = "Categoria";
+            if (dgvTodosOsChamados.Columns["ColunStatus"] != null) dgvTodosOsChamados.Columns["ColunStatus"].DataPropertyName = "Status";
+
+            // Data: ajuste conforme a propriedade do seu model (tente "Data" ou "DataCriacao")
+            if (dgvTodosOsChamados.Columns["ColunData"] != null)
+            {
+                dgvTodosOsChamados.Columns["ColunData"].DataPropertyName = "Data"; // ou "DataCriacao" se for esse nome
+                dgvTodosOsChamados.Columns["ColunData"].DefaultCellStyle.Format = "dd/MM/yyyy";
+            }
+
+            if (dgvTodosOsChamados.Columns["ColunNomeEmpresa"] != null) dgvTodosOsChamados.Columns["ColunNomeEmpresa"].DataPropertyName = "NomeEmpresa";
+            if (dgvTodosOsChamados.Columns["ColunSolicitante"] != null) dgvTodosOsChamados.Columns["ColunSolicitante"].DataPropertyName = "Solicitante";
+            if (dgvTodosOsChamados.Columns["colunAtribuidoA"] != null) dgvTodosOsChamados.Columns["colunAtribuidoA"].DataPropertyName = "AtribuidoA";
+
+            // GARANTIA: painel de filtros "Todos os Chamados" começa oculto
+            if (pnlFiltrosTodosOsChamados != null) pnlFiltrosTodosOsChamados.Visible = false;
+
+            // Marca quando o usuário escolhe uma data no filtro
+            if (TdsDataTime != null) TdsDataTime.ValueChanged += (s, e) => isTdsDataSelecionada = true;
+
+            // FIX: garante que o header (barra superior) fique acima dos painéis Dock = Fill
+            // e que esteja posicionado no topo do formulário.
+            
+            if (this.pnlHeader != null)
+            {
+                this.pnlHeader.Dock = DockStyle.Top;
+                this.pnlHeader.BringToFront();
+            }
+
+            // move os controles de relatório do dashboard para o painel de relatórios real
+            if (this.pnlRelatoriosForm != null && this.pnlRelatorios != null)
+            {
+                try
+                {
+                    // remove do pai atual (pode ser pnlDashboard) e adiciona em pnlRelatorios
+                    var currentParent = this.pnlRelatoriosForm.Parent;
+                    if (currentParent != null && currentParent.Controls.Contains(this.pnlRelatoriosForm))
+                    {
+                        currentParent.Controls.Remove(this.pnlRelatoriosForm);
+                    }
+
+                    this.pnlRelatorios.Controls.Add(this.pnlRelatoriosForm);
+                    this.pnlRelatoriosForm.Dock = DockStyle.Fill;
+                    this.pnlRelatoriosForm.BringToFront();
+                }
+                catch
+                {
+                    // se algo falhar aqui, não quebra inicialização — o designer permanece intacto
+                }
+            }
         }
+
 
         #region Permissões, Carregamento e Navegação
 
@@ -75,6 +138,7 @@ namespace SistemaLogin
         {
             string role = this.usuarioLogado.Role.ToLower();
             dgvNovosChamados.EditMode = DataGridViewEditMode.EditOnEnter;
+
 
             // Pega os novos controles (se existirem)
             Label lblTituloUsuario = this.Controls.Find("lblTituloUsuario", true).FirstOrDefault() as Label;
@@ -103,7 +167,7 @@ namespace SistemaLogin
                     dgvChamadosAtribuidos.Visible = true;
                     if (label3 != null) label3.Text = "Home";
                     if (label4 != null) { label4.Text = "Todos os Chamados"; label4.Visible = true; }
-                    if (label5 != null) label5.Visible = true;
+                    if (lblRelatorios != null) lblRelatorios.Visible = true;
                     break;
 
                 case "agente": // Agente
@@ -121,14 +185,14 @@ namespace SistemaLogin
                     dgvChamadosAtribuidos.Visible = true;
                     if (label3 != null) label3.Text = "Home";
                     if (label4 != null) { label4.Text = "Meus Chamados"; label4.Visible = true; }
-                    if (label5 != null) label5.Visible = true;
+                    if (lblRelatorios != null) lblRelatorios.Visible = true;
                     break;
 
                 default: // "usuario"
                     // Esconde a navegação de Admin/Agente
                     if (label3 != null) label3.Text = "Minhas Solicitações"; // Renomeia o "Home"
                     if (label4 != null) label4.Visible = false; // Esconde "Meus/Todos Chamados"
-                    if (label5 != null) label5.Visible = false; // Esconde "Relatórios"
+                    if (lblRelatorios != null) lblRelatorios.Visible = false; // Esconde "Relatórios"
                     if (btnConfiguracoes != null) btnConfiguracoes.Visible = false;
                     if (pictureBox2 != null) pictureBox2.Visible = false;
 
@@ -217,7 +281,7 @@ namespace SistemaLogin
             pnlDashboard.Visible = false;
             pnlAbrirChamado.Visible = false;
             pnlRelatorios.Visible = false;
-            pnlTodosChamados.Visible = false;
+            pnlTodosOsChamados.Visible = false;
             pnlConfiguracoes.Visible = false;
             pnlPerfil.Visible = false;
 
@@ -226,10 +290,16 @@ namespace SistemaLogin
 
             if (pnlFiltrosEncerrados != null) pnlFiltrosEncerrados.Visible = false;
 
+            // Esconde também o painel de filtros específicos "Todos os Chamados"
+            if (pnlFiltrosTodosOsChamados != null) pnlFiltrosTodosOsChamados.Visible = false;
+
             if (painelParaMostrar != null)
             {
                 painelParaMostrar.Visible = true;
+                painelParaMostrar.BringToFront();
             }
+
+           
         }
 
         private void label3_Click(object sender, EventArgs e) // Home / Minhas Solicitações
@@ -240,14 +310,24 @@ namespace SistemaLogin
         }
 
         private void label4_Click(object sender, EventArgs e) // Todos Chamados / Meus Chamados
+
         {
-            MostrarPainel(pnlTodosChamados);
+            MostrarPainel(pnlTodosOsChamados); // Exibe o painel do ADM
+            CarregarTodosOsChamados();         // Carrega os dados neste painel
         }
+
 
         private void label5_Click(object sender, EventArgs e) // Relatórios
         {
-            RelatoriosForm relatoriosForm = new RelatoriosForm();
-            relatoriosForm.ShowDialog();
+            // Mostra o painel de relatórios 
+            MostrarPainel(pnlRelatorios);
+
+            // Carrega os dados/gráficos no painel 
+            CarregarRelatorios();
+
+            // Garante que o cabeçalho não seja coberto por painéis Dock=Fill
+            if (panel1 != null) panel1.BringToFront();
+            if (pnlHeader != null) pnlHeader.BringToFront();
         }
 
         private void btnConfiguracoes_Click(object sender, EventArgs e)
@@ -1034,12 +1114,13 @@ namespace SistemaLogin
         {
             try
             {
-                string prioridade = (cmbFiltroPrioridade.SelectedIndex > 0) ? cmbFiltroPrioridade.Text : "";
-                string categoria = (cmbFiltroCategoria.SelectedIndex > 0) ? cmbFiltroCategoria.Text : "";
-                string solicitante = (cmbFiltroSolicitante.SelectedIndex > 0) ? cmbFiltroSolicitante.Text : "";
-                string status = (cmbFiltroStatus.SelectedIndex > 0) ? cmbFiltroStatus.Text : "";
-                string empresa = (cmbFiltroEmpresa.SelectedIndex > 0) ? cmbFiltroEmpresa.Text : "";
-                string quemAtuou = (cmbFiltroQuemAtuou.SelectedIndex > 0) ? cmbFiltroQuemAtuou.Text : "";
+                string recomendado = "Selecione";
+                string prioridade = (cmbFiltroPrioridade.SelectedIndex > 0) ? cmbFiltroPrioridade.Text : recomendado;
+                string categoria = (cmbFiltroCategoria.SelectedIndex > 0) ? cmbFiltroCategoria.Text : recomendado;
+                string solicitante = (cmbFiltroSolicitante.SelectedIndex > 0) ? cmbFiltroSolicitante.Text : recomendado;
+                string status = (cmbFiltroStatus.SelectedIndex > 0) ? cmbFiltroStatus.Text : recomendado;
+                string empresa = (cmbFiltroEmpresa.SelectedIndex > 0) ? cmbFiltroEmpresa.Text : recomendado;
+                string quemAtuou = (cmbFiltroQuemAtuou.SelectedIndex > 0) ? cmbFiltroQuemAtuou.Text : recomendado;
 
                 DateTime? data = null;
                 if (isDataFiltroSelecionada)
@@ -1268,5 +1349,342 @@ namespace SistemaLogin
         private void lblPlaceholderFoto_Click(object sender, EventArgs e) { }
 
         #endregion
+
+        private void label34_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void CarregarTodosOsChamados()
+        {
+            try
+            {
+                // 1. CHAMA A FUNÇÃO
+                DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
+
+                // 2. CONVERTE OS DADOS
+                List<Chamado> todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
+
+                // 3. ARMAZENA EM CACHE E EXIBE
+                _todosChamadosCache = todosOsChamados ?? new List<Chamado>();
+                this.dgvTodosOsChamados.DataSource = new List<Chamado>(_todosChamadosCache);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar Todos os Chamados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Helpers para filtragem
+        private string GetChamadoPropString(Chamado c, string propName)
+        {
+            if (c == null) return null;
+            var pi = c.GetType().GetProperty(propName);
+            if (pi == null) return null;
+            var v = pi.GetValue(c);
+            return v?.ToString();
+        }
+
+        private DateTime? GetChamadoDate(Chamado c)
+        {
+            if (c == null) return null;
+            var t = c.GetType();
+            var pi = t.GetProperty("Data") ?? t.GetProperty("DataCriacao") ?? t.GetProperty("DataAbertura");
+            if (pi == null) return null;
+            var v = pi.GetValue(c);
+            if (v is DateTime dt) return dt;
+            DateTime parsed;
+            if (DateTime.TryParse(v?.ToString(), out parsed)) return parsed;
+            return null;
+        }
+
+        // Aplica os filtros definidos nos controles Tds*
+        private void btnTdsAplicar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (_todosChamadosCache == null) CarregarTodosOsChamados();
+                if (_todosChamadosCache == null) return;
+
+                IEnumerable<Chamado> query = _todosChamadosCache;
+
+                string prioridade = TdsPrioridade?.Text?.Trim();
+                string categoria = TdsCategoria?.Text?.Trim();
+                string status = TdsStatus?.Text?.Trim();
+                string empresa = TdsEmpresa?.Text?.Trim();
+                string atribuidoA = TdsAtribuidoA?.Text?.Trim();
+                string solicitante = TdsSolicitante?.Text?.Trim();
+
+                if (!string.IsNullOrEmpty(prioridade))
+                {
+                    query = query.Where(c =>
+                    {
+                        var v = GetChamadoPropString(c, "Prioridade");
+                        return !string.IsNullOrEmpty(v) && v.IndexOf(prioridade, StringComparison.OrdinalIgnoreCase) >= 0;
+                    });
+                }
+
+                if (!string.IsNullOrEmpty(categoria))
+                {
+                    query = query.Where(c =>
+                    {
+                        var v = GetChamadoPropString(c, "Categoria");
+                        return !string.IsNullOrEmpty(v) && v.IndexOf(categoria, StringComparison.OrdinalIgnoreCase) >= 0;
+                    });
+                }
+
+                if (!string.IsNullOrEmpty(status))
+                {
+                    query = query.Where(c =>
+                    {
+                        var v = GetChamadoPropString(c, "Status");
+                        return !string.IsNullOrEmpty(v) && v.IndexOf(status, StringComparison.OrdinalIgnoreCase) >= 0;
+                    });
+                }
+
+                if (!string.IsNullOrEmpty(empresa))
+                {
+                    query = query.Where(c =>
+                    {
+                        var v = GetChamadoPropString(c, "NomeEmpresa");
+                        return !string.IsNullOrEmpty(v) && v.IndexOf(empresa, StringComparison.OrdinalIgnoreCase) >= 0;
+                    });
+                }
+
+                if (!string.IsNullOrEmpty(atribuidoA))
+                {
+                    query = query.Where(c =>
+                    {
+                        var v = GetChamadoPropString(c, "AtribuidoA");
+                        return !string.IsNullOrEmpty(v) && v.IndexOf(atribuidoA, StringComparison.OrdinalIgnoreCase) >= 0;
+                    });
+                }
+
+                if (!string.IsNullOrEmpty(solicitante))
+                {
+                    query = query.Where(c =>
+                    {
+                        var v = GetChamadoPropString(c, "Solicitante");
+                        return !string.IsNullOrEmpty(v) && v.IndexOf(solicitante, StringComparison.OrdinalIgnoreCase) >= 0;
+                    });
+                }
+
+                if (isTdsDataSelecionada && TdsDataTime != null)
+                {
+                    DateTime filtroData = TdsDataTime.Value.Date;
+                    query = query.Where(c =>
+                    {
+                        var dt = GetChamadoDate(c);
+                        return dt.HasValue && dt.Value.Date == filtroData;
+                    });
+                }
+
+                var resultado = query.ToList();
+                dgvTodosOsChamados.DataSource = resultado;
+                dgvTodosOsChamados.Refresh();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao aplicar filtros: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Limpa os filtros e restaura a lista completa
+        private void btnTdsLimpar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (TdsPrioridade != null) TdsPrioridade.Text = "";
+                if (TdsCategoria != null) TdsCategoria.Text = "";
+                if (TdsStatus != null) TdsStatus.Text = "";
+                if (TdsEmpresa != null) TdsEmpresa.Text = "";
+                if (TdsAtribuidoA != null) TdsAtribuidoA.Text = "";
+                if (TdsSolicitante != null) TdsSolicitante.Text = "";
+
+                if (TdsDataTime != null)
+                {
+                    isTdsDataSelecionada = false;
+                    TdsDataTime.Value = DateTime.Now;
+                }
+
+                if (_todosChamadosCache == null) CarregarTodosOsChamados();
+                dgvTodosOsChamados.DataSource = new List<Chamado>(_todosChamadosCache ?? new List<Chamado>());
+                dgvTodosOsChamados.Refresh();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao limpar filtros: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Stubs para handlers referenciados pelo Designer (adicionar dentro da classe TelaPrincipal)
+
+        private void btnFiltrosTodosOsChamados_Click(object sender, EventArgs e)
+        {
+            // Toggle seguro do painel de filtros (nome que o Designer pode estar referenciando)
+            if (pnlFiltrosTodosOsChamados != null)
+            {
+                pnlFiltrosTodosOsChamados.Visible = !pnlFiltrosTodosOsChamados.Visible;
+                if (pnlFiltrosTodosOsChamados.Visible) pnlFiltrosTodosOsChamados.BringToFront();
+            }
+        }
+
+        private void cmbFiltroCategoria_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            // Handler vazio para compatibilidade com Designer.
+        }
+
+        private void cmbFiltroEncPrioridade_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            // Handler vazio para compatibilidade com Designer.
+        }
+
+        private void cmbFiltroPrioridade_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            // Handler vazio para compatibilidade com Designer.
+        }
+
+        private void dgvTodosOsChamados_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            // Placeholder: trate cliques em células da grid "Todos os Chamados" se necessário.
+        }
+
+        private void dgvTodosOsChamados_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+
+            // Nome da coluna conforme Designer
+            if (dgvTodosOsChamados.Columns[e.ColumnIndex].Name == "ColunPrioridade")
+            {
+                e.Handled = true;
+                e.PaintBackground(e.CellBounds, true);
+
+                if (e.Value == null)
+                {
+                    // desenha vazio
+                    return;
+                }
+
+                string valor = e.Value.ToString();
+                Color corTag = Color.Transparent;
+                Color corTexto = Color.White;
+
+                switch (valor.ToLower())
+                {
+                    case "urgente":
+                        corTag = Color.FromArgb(220, 53, 69); // vermelho
+                        break;
+                    case "alta":
+                        corTag = Color.FromArgb(255, 160, 0); // laranja
+                        break;
+                    case "media":
+                    case "média":
+                        corTag = Color.FromArgb(255, 220, 0); // amarelo
+                        corTexto = Color.Black;
+                        break;
+                    case "baixa":
+                        corTag = Color.FromArgb(40, 167, 69); // verde
+                        break;
+                    default:
+                        // caso não seja uma prioridade conhecida, escreve o texto normal
+                        TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, e.CellBounds, e.CellStyle.ForeColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                        return;
+                }
+
+                int tagWidth = 80;
+                int tagHeight = 22;
+                Rectangle tagRect = new Rectangle(
+                    e.CellBounds.X + (e.CellBounds.Width - tagWidth) / 2,
+                    e.CellBounds.Y + (e.CellBounds.Height - tagHeight) / 2,
+                    tagWidth,
+                    tagHeight);
+
+                using (Brush tagBrush = new SolidBrush(corTag))
+                {
+                    e.Graphics.FillRectangle(tagBrush, tagRect);
+                }
+
+                TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, tagRect, corTexto, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+        }
+        private void CarregarRelatorios()
+        {
+            try
+            {
+                DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
+                var todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
+
+                int abertos = todosOsChamados.Count(c => !string.IsNullOrEmpty(c.Status) && c.Status.Trim().ToLower() == "aberto");
+                int emAndamento = todosOsChamados.Count(c => !string.IsNullOrEmpty(c.Status) && c.Status.Trim().ToLower() == "em andamento");
+                int reabertos = todosOsChamados.Count(c => !string.IsNullOrEmpty(c.Status) && c.Status.Trim().ToLower() == "reaberto");
+                int encerrados = todosOsChamados.Count(c => !string.IsNullOrEmpty(c.Status) && c.Status.Trim().ToLower() == "encerrado");
+
+                // Atualiza labels (verifique se os nomes existem no Designer)
+                if (lblTotalAbertos != null) lblTotalAbertos.Text = abertos.ToString();
+                if (lblTotalEmAndamento != null) lblTotalEmAndamento.Text = emAndamento.ToString();
+                if (lblTotalReabertos != null) lblTotalReabertos.Text = reabertos.ToString();
+                if (lblTotalEncerrados != null) lblTotalEncerrados.Text = encerrados.ToString();
+
+                // Chart pizza - resumo de status
+                if (chtResumoStatus != null)
+                {
+                    string nomeSeriePizza = "Status";
+                    chtResumoStatus.Series.Clear();
+                    chtResumoStatus.Series.Add(nomeSeriePizza);
+                    chtResumoStatus.Series[nomeSeriePizza].ChartType = SeriesChartType.Pie;
+                    chtResumoStatus.Series[nomeSeriePizza].Points.Clear();
+
+                    if (abertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Aberto", abertos);
+                    if (emAndamento > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Em Andamento", emAndamento);
+                    if (reabertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Reaberto", reabertos);
+                    if (encerrados > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Encerrado", encerrados);
+                }
+
+                // Chart linha - chamados por mês
+                if (chtChamadosPorMes != null)
+                {
+                    string nomeSerieLinha = "Chamados";
+                    chtChamadosPorMes.Series.Clear();
+                    chtChamadosPorMes.Series.Add(nomeSerieLinha);
+                    chtChamadosPorMes.Series[nomeSerieLinha].ChartType = SeriesChartType.Line;
+                    chtChamadosPorMes.Series[nomeSerieLinha].Points.Clear();
+
+                    var chamadosPorMes = todosOsChamados
+                        .Where(c => GetChamadoDate(c).HasValue)
+                        .GroupBy(c => GetChamadoDate(c).Value.ToString("MMM/yy"))
+                        .Select(g => new { Mes = g.Key, Contagem = g.Count(), MinDate = g.Min(x => GetChamadoDate(x).Value) })
+                        .OrderBy(x => x.MinDate)
+                        .ToList();
+
+                    foreach (var item in chamadosPorMes)
+                    {
+                        chtChamadosPorMes.Series[nomeSerieLinha].Points.AddXY(item.Mes, item.Contagem);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar relatórios: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+private void panel12_Paint(object sender, PaintEventArgs e)
+        {
+            // Handler vazio para compatibilidade com o Designer.
+            // Se precisar desenhar algo no panel12, implemente aqui.
+        }
+
+        private void panel13_VisibleChanged(object sender, EventArgs e)
+        {
+            // Handler vazio para compatibilidade com o Designer.
+            // Se desejar reagir quando panel13 ficar visível, implemente aqui.
+        }
+
+        private void pnlTodosChamados_Paint(object sender, PaintEventArgs e)
+        {
+            // Handler vazio para compatibilidade com o Designer.
+            // Se precisar desenhar algo no painel TodosChamados, implemente aqui.
+        }
     }
-}
+    }
+
