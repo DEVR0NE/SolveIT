@@ -103,6 +103,16 @@ namespace SistemaLogin.Properties {
         /// <summary>
         ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap do_utilizador__4_ {
+            get {
+                object obj = ResourceManager.GetObject("do-utilizador (4)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap engrenagem {
             get {
                 object obj = ResourceManager.GetObject("engrenagem", resourceCulture);
@@ -116,6 +126,16 @@ namespace SistemaLogin.Properties {
         internal static System.Drawing.Bitmap engrenagem__1_ {
             get {
                 object obj = ResourceManager.GetObject("engrenagem (1)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap engrenagem__2_ {
+            get {
+                object obj = ResourceManager.GetObject("engrenagem (2)", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

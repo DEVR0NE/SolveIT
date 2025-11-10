@@ -22,6 +22,7 @@ namespace SistemaLogin
         private int _idChamadoParaAtribuir = -1;
         private bool isDataFiltroSelecionada = false;
         private bool isDataFiltroEncSelecionada = false; // (Para o filtro do usuário)
+        private Chamado _chamadoAbertoAtualmente = null;
 
         // --- CONSTANTES DE PLACEHOLDER ---
         private const string PlaceholderTitulo = "Título";
@@ -39,13 +40,19 @@ namespace SistemaLogin
         private const string PlaceholderPerfilDataCadastro = "00/00/0000";
 
         // Adições/alterações para filtro da tela "Todos os Chamados"
-
         private List<Chamado> _todosChamadosCache = null;
         private bool isTdsDataSelecionada = false;
+
+        // --- ADIÇÃO PARA SEUS NOVOS FILTROS ---
+        private bool isTdsDataConfiguracoesSelecionada = false;
+
 
         public TelaPrincipal(UsuarioLogado usuario)
         {
             InitializeComponent();
+
+            dgvChamadosAtribuidos.CellClick += dgvChamadosAtribuidos_CellClick;
+            slaTimer.Tick += slaTimer_Tick;
 
             this.usuarioLogado = usuario;
             SetupPermissoes();
@@ -58,6 +65,8 @@ namespace SistemaLogin
 
             dgvNovosChamados.DataBindingComplete += dgvNovosChamados_DataBindingComplete;
             dgvChamadosAtribuidos.DataBindingComplete += dgvChamadosAtribuidos_DataBindingComplete;
+            // ### ADIÇÃO 1: Ligar o evento de clique para abrir a conversa ###
+            dgvChamadosAtribuidos.CellClick += dgvChamadosAtribuidos_CellClick;
 
             lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0];
 
@@ -70,7 +79,7 @@ namespace SistemaLogin
             SetupAbrirChamadoPlaceholders();
             SetupPerfilPlaceholders();
 
-            // Setup e mapeamento para a grid "Todos os Chamados"
+            // Setup e mapeamento para a grid "Todos os Chamados" (ORIGINAL)
             SetupGridStyles(dgvTodosOsChamados);
             dgvTodosOsChamados.AutoGenerateColumns = false;
 
@@ -80,14 +89,11 @@ namespace SistemaLogin
             if (dgvTodosOsChamados.Columns["ColunPrioridade"] != null) dgvTodosOsChamados.Columns["ColunPrioridade"].DataPropertyName = "Prioridade";
             if (dgvTodosOsChamados.Columns["ColunCategoria"] != null) dgvTodosOsChamados.Columns["ColunCategoria"].DataPropertyName = "Categoria";
             if (dgvTodosOsChamados.Columns["ColunStatus"] != null) dgvTodosOsChamados.Columns["ColunStatus"].DataPropertyName = "Status";
-
-            // Data: ajuste conforme a propriedade do seu model (tente "Data" ou "DataCriacao")
             if (dgvTodosOsChamados.Columns["ColunData"] != null)
             {
                 dgvTodosOsChamados.Columns["ColunData"].DataPropertyName = "Data"; // ou "DataCriacao" se for esse nome
                 dgvTodosOsChamados.Columns["ColunData"].DefaultCellStyle.Format = "dd/MM/yyyy";
             }
-
             if (dgvTodosOsChamados.Columns["ColunNomeEmpresa"] != null) dgvTodosOsChamados.Columns["ColunNomeEmpresa"].DataPropertyName = "NomeEmpresa";
             if (dgvTodosOsChamados.Columns["ColunSolicitante"] != null) dgvTodosOsChamados.Columns["ColunSolicitante"].DataPropertyName = "Solicitante";
             if (dgvTodosOsChamados.Columns["colunAtribuidoA"] != null) dgvTodosOsChamados.Columns["colunAtribuidoA"].DataPropertyName = "AtribuidoA";
@@ -95,30 +101,63 @@ namespace SistemaLogin
             // GARANTIA: painel de filtros "Todos os Chamados" começa oculto
             if (pnlFiltrosTodosOsChamados != null) pnlFiltrosTodosOsChamados.Visible = false;
 
-            // Marca quando o usuário escolhe uma data no filtro
+            // Marca quando o usuário escolhe uma data no filtro (ORIGINAL)
             if (TdsDataTime != null) TdsDataTime.ValueChanged += (s, e) => isTdsDataSelecionada = true;
 
-            // FIX: garante que o header (barra superior) fique acima dos painéis Dock = Fill
-            // e que esteja posicionado no topo do formulário.
-            
+
+            // ####################################################################
+            // ###               ADIÇÕES PARA SUA NOVA TABELA                 ###
+            // ####################################################################
+
+            // 1. Aplica o mesmo estilo à sua nova tabela
+            if (dgvConfiguracoesTodosOsChamados != null)
+            {
+                SetupGridStyles(dgvConfiguracoesTodosOsChamados);
+                dgvConfiguracoesTodosOsChamados.AutoGenerateColumns = false;
+                // 2. Liga o evento de pintura (para colorir as tags)
+                dgvConfiguracoesTodosOsChamados.CellPainting += dgvFiltrosConfiguracoesTodosOsChamados_CellPainting;
+
+                // 3. Mapeie as colunas da SUA NOVA tabela (Assumindo que os nomes no Designer são os mesmos)
+                //    Se os nomes das colunas forem diferentes (ex: "ColunIDConfig"), ajuste aqui.
+                if (dgvConfiguracoesTodosOsChamados.Columns["ColunID"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunID"].DataPropertyName = "ID";
+                if (dgvConfiguracoesTodosOsChamados.Columns["ColunTitulo"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunTitulo"].DataPropertyName = "Titulo";
+                if (dgvConfiguracoesTodosOsChamados.Columns["ColunPrioridade"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunPrioridade"].DataPropertyName = "Prioridade";
+                if (dgvConfiguracoesTodosOsChamados.Columns["ColunCategoria"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunCategoria"].DataPropertyName = "Categoria";
+                if (dgvConfiguracoesTodosOsChamados.Columns["ColunStatus"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunStatus"].DataPropertyName = "Status";
+                if (dgvConfiguracoesTodosOsChamados.Columns["ColunData"] != null)
+                {
+                    dgvConfiguracoesTodosOsChamados.Columns["ColunData"].DataPropertyName = "Data";
+                    dgvConfiguracoesTodosOsChamados.Columns["ColunData"].DefaultCellStyle.Format = "dd/MM/yyyy";
+                }
+                if (dgvConfiguracoesTodosOsChamados.Columns["ColunNomeEmpresa"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunNomeEmpresa"].DataPropertyName = "NomeEmpresa";
+                if (dgvConfiguracoesTodosOsChamados.Columns["ColunSolicitante"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunSolicitante"].DataPropertyName = "Solicitante";
+                if (dgvConfiguracoesTodosOsChamados.Columns["colunAtribuidoA"] != null) dgvConfiguracoesTodosOsChamados.Columns["colunAtribuidoA"].DataPropertyName = "AtribuidoA";
+            }
+
+            // 4. Liga o evento do SEU NOVO campo de data
+            if (TdsDataTimeConfiguracoes != null) TdsDataTimeConfiguracoes.ValueChanged += (s, e) => isTdsDataConfiguracoesSelecionada = true;
+
+            // 5. Garante que SEU NOVO painel de filtros comece oculto
+            if (pnlFiltrosConfiguracoesTodosOsChamados != null) pnlFiltrosConfiguracoesTodosOsChamados.Visible = false;
+
+            // ####################################################################
+
+
             if (this.pnlHeader != null)
             {
                 this.pnlHeader.Dock = DockStyle.Top;
                 this.pnlHeader.BringToFront();
             }
 
-            // move os controles de relatório do dashboard para o painel de relatórios real
             if (this.pnlRelatoriosForm != null && this.pnlRelatorios != null)
             {
                 try
                 {
-                    // remove do pai atual (pode ser pnlDashboard) e adiciona em pnlRelatorios
                     var currentParent = this.pnlRelatoriosForm.Parent;
                     if (currentParent != null && currentParent.Controls.Contains(this.pnlRelatoriosForm))
                     {
                         currentParent.Controls.Remove(this.pnlRelatoriosForm);
                     }
-
                     this.pnlRelatorios.Controls.Add(this.pnlRelatoriosForm);
                     this.pnlRelatoriosForm.Dock = DockStyle.Fill;
                     this.pnlRelatoriosForm.BringToFront();
@@ -133,21 +172,15 @@ namespace SistemaLogin
 
         #region Permissões, Carregamento e Navegação
 
-        // --- MÉTODO 'SetupPermissoes' ATUALIZADO ---
         private void SetupPermissoes()
         {
             string role = this.usuarioLogado.Role.ToLower();
             dgvNovosChamados.EditMode = DataGridViewEditMode.EditOnEnter;
 
-
-            // Pega os novos controles (se existirem)
             Label lblTituloUsuario = this.Controls.Find("lblTituloUsuario", true).FirstOrDefault() as Label;
             Panel pnlFiltrosUsuario = this.Controls.Find("pnlFiltrosUsuario", true).FirstOrDefault() as Panel;
-
-            // --- [MUDANÇA] Referenciando os Labels que você mencionou ---
-            Label lblGrid1Titulo = label6; // O seu "Novos Chamados"
-            Label lblGrid2Titulo = label13; // O seu "Chamados Atribuidos"
-            // --- FIM DA MUDANÇA ---
+            Label lblGrid1Titulo = label6;
+            Label lblGrid2Titulo = label13;
 
             switch (role)
             {
@@ -159,7 +192,6 @@ namespace SistemaLogin
                     if (lblGrid2Titulo != null) lblGrid2Titulo.Text = "Chamados Atribuidos";
                     if (lblFiltros != null) lblFiltros.Visible = true;
                     if (pictureBox9 != null) pictureBox9.Visible = true;
-
                     if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = true;
                     if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false;
                     if (btnConfiguracoes != null) btnConfiguracoes.Visible = true;
@@ -177,7 +209,6 @@ namespace SistemaLogin
                     if (lblGrid2Titulo != null) lblGrid2Titulo.Text = "Meus Chamados";
                     if (lblFiltros != null) lblFiltros.Visible = true;
                     if (pictureBox9 != null) pictureBox9.Visible = true;
-
                     if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = false;
                     if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false;
                     if (btnConfiguracoes != null) btnConfiguracoes.Visible = false;
@@ -189,33 +220,24 @@ namespace SistemaLogin
                     break;
 
                 default: // "usuario"
-                    // Esconde a navegação de Admin/Agente
-                    if (label3 != null) label3.Text = "Minhas Solicitações"; // Renomeia o "Home"
-                    if (label4 != null) label4.Visible = false; // Esconde "Meus/Todos Chamados"
-                    if (lblRelatorios != null) lblRelatorios.Visible = false; // Esconde "Relatórios"
+                    if (label3 != null) label3.Text = "Minhas Solicitações";
+                    if (label4 != null) label4.Visible = false;
+                    if (lblRelatorios != null) lblRelatorios.Visible = false;
                     if (btnConfiguracoes != null) btnConfiguracoes.Visible = false;
                     if (pictureBox2 != null) pictureBox2.Visible = false;
-
-                    // Mostra a UI de Usuário
-                    if (lblTituloUsuario != null) lblTituloUsuario.Visible = true; // (Opcional, se você criou)
-                    if (pnlFiltrosUsuario != null) pnlFiltrosUsuario.Visible = true; // (Opcional, se você criou)
+                    if (lblTituloUsuario != null) lblTituloUsuario.Visible = true;
+                    if (pnlFiltrosUsuario != null) pnlFiltrosUsuario.Visible = true;
                     if (lblFiltros != null) lblFiltros.Visible = true;
                     if (pictureBox9 != null) pictureBox9.Visible = true;
-
-                    // --- A CORREÇÃO QUE VOCÊ PEDIU ---
                     if (lblGrid1Titulo != null) lblGrid1Titulo.Text = "Minhas Solicitações";
                     if (lblGrid2Titulo != null) lblGrid2Titulo.Text = "Encerrados";
-                    // --- FIM DA CORREÇÃO ---
-
                     dgvChamadosAtribuidos.Visible = true;
-
                     if (dgvNovosChamados.Columns["colAtribuirBotao"] != null) dgvNovosChamados.Columns["colAtribuirBotao"].Visible = false;
                     if (dgvNovosChamados.Columns["colAtribuirCombo"] != null) dgvNovosChamados.Columns["colAtribuirCombo"].Visible = false;
                     break;
             }
         }
 
-        // --- MÉTODO 'CarregarChamadosNovos' ATUALIZADO ---
         private void CarregarChamadosNovos()
         {
             try
@@ -225,16 +247,12 @@ namespace SistemaLogin
 
                 if (role == "usuario")
                 {
-                    // --- CORREÇÃO AQUI ---
-                    // Usuário vê suas solicitações ATIVAS
                     chamadosDT = Database.BuscarMinhasSolicitacoes(this.usuarioLogado.Nome);
                 }
                 else
                 {
-                    // Admin/Agente veem chamados NÃO ATRIBUÍDOS
                     chamadosDT = Database.BuscarChamadosNovos();
                 }
-
                 var novosChamados = Database.ConverterDataTableParaLista(chamadosDT);
                 this.dgvNovosChamados.DataSource = novosChamados;
             }
@@ -244,7 +262,6 @@ namespace SistemaLogin
             }
         }
 
-        // --- MÉTODO 'CarregarChamadosAtribuidos' ATUALIZADO ---
         private void CarregarChamadosAtribuidos()
         {
             try
@@ -262,10 +279,8 @@ namespace SistemaLogin
                 }
                 else // (role == "usuario")
                 {
-                    // --- CORREÇÃO AQUI ---
                     chamadosAtribuidosDT = Database.BuscarMeusEncerrados(this.usuarioLogado.Nome);
                 }
-
                 var chamadosAtribuidos = Database.ConverterDataTableParaLista(chamadosAtribuidosDT);
                 this.dgvChamadosAtribuidos.DataSource = chamadosAtribuidos;
             }
@@ -276,8 +291,47 @@ namespace SistemaLogin
         }
 
         #region Navegação entre Views (Painéis)
+
+        // ####################################################################
+        // ###                                                              ###
+        // ###      MÉTODO 'MostrarPainel' CORRIGIDO PARA EVITAR PISCAR     ###
+        // ###                                                              ###
+        // ####################################################################
         private void MostrarPainel(Panel painelParaMostrar)
         {
+
+            slaTimer.Stop();
+
+            // Se for um painel novo, primeiro escondemos todos os outros painéis de tela
+            pnlDashboard.Visible = false;
+            pnlAbrirChamado.Visible = false;
+            pnlRelatorios.Visible = false;
+            pnlTodosOsChamados.Visible = false;
+            pnlConfiguracoes.Visible = false;
+            pnlPerfil.Visible = false;
+
+            // ### ADICIONE ESTA LINHA AQUI ###
+            if (pnlConversaUsuario != null) pnlConversaUsuario.Visible = false;
+            // ##################################
+
+
+            // Esconde também os painéis "flutuantes" (filtros, etc.)
+            if (pnlAtribuirChamado != null) pnlAtribuirChamado.Visible = false;
+
+            // Se o painel que queremos mostrar for nulo, não faz nada
+            if (painelParaMostrar == null)
+            {
+                return;
+            }
+
+            // Se o painel que queremos mostrar JÁ ESTÁ VISÍVEL, não fazemos nada.
+            // Isso impede o "piscar" que quebra o layout.
+            if (painelParaMostrar.Visible)
+            {
+                return;
+            }
+
+            // Se for um painel novo, primeiro escondemos todos os outros painéis de tela
             pnlDashboard.Visible = false;
             pnlAbrirChamado.Visible = false;
             pnlRelatorios.Visible = false;
@@ -285,73 +339,57 @@ namespace SistemaLogin
             pnlConfiguracoes.Visible = false;
             pnlPerfil.Visible = false;
 
+            // Esconde também os painéis "flutuantes" (filtros, etc.)
             if (pnlAtribuirChamado != null) pnlAtribuirChamado.Visible = false;
             if (pnlFiltros != null) pnlFiltros.Visible = false;
-
             if (pnlFiltrosEncerrados != null) pnlFiltrosEncerrados.Visible = false;
-
-            // Esconde também o painel de filtros específicos "Todos os Chamados"
             if (pnlFiltrosTodosOsChamados != null) pnlFiltrosTodosOsChamados.Visible = false;
+            // Adiciona o SEU NOVO painel de filtros aqui também
+            if (pnlFiltrosConfiguracoesTodosOsChamados != null) pnlFiltrosConfiguracoesTodosOsChamados.Visible = false;
 
-            if (painelParaMostrar != null)
-            {
-                painelParaMostrar.Visible = true;
-                painelParaMostrar.BringToFront();
-            }
 
-           
+            // Agora, finalmente, mostra o painel que queremos
+            painelParaMostrar.Visible = true;
+            painelParaMostrar.BringToFront(); // Garante que ele fique por cima
         }
+
 
         private void label3_Click(object sender, EventArgs e) // Home / Minhas Solicitações
         {
             MostrarPainel(pnlDashboard);
-            CarregarChamadosNovos();
-            CarregarChamadosAtribuidos();
+            // Recarregar dados apenas se necessário (opcional)
+            // CarregarChamadosNovos();
+            // CarregarChamadosAtribuidos();
         }
 
         private void label4_Click(object sender, EventArgs e) // Todos Chamados / Meus Chamados
-
         {
-            MostrarPainel(pnlTodosOsChamados); // Exibe o painel do ADM
-            CarregarTodosOsChamados();         // Carrega os dados neste painel
+            MostrarPainel(pnlTodosOsChamados);
+            CarregarTodosOsChamados();
         }
-
 
         private void label5_Click(object sender, EventArgs e) // Relatórios
         {
-            // Mostra o painel de relatórios 
             MostrarPainel(pnlRelatorios);
-
-            // Carrega os dados/gráficos no painel 
             CarregarRelatorios();
-
-            // Garante que o cabeçalho não seja coberto por painéis Dock=Fill
-            if (panel1 != null) panel1.BringToFront();
             if (pnlHeader != null) pnlHeader.BringToFront();
         }
 
         private void btnConfiguracoes_Click(object sender, EventArgs e)
         {
             MostrarPainel(pnlConfiguracoes);
+            // Carrega os dados na sua tabela nova quando entra na tela
+            CarregarTodosOsChamadosConfiguracoes();
         }
 
-        // --- MÉTODO 'btnAbrirChamado_Click' ATUALIZADO ---
         private void btnAbrirChamado_Click(object sender, EventArgs e)
         {
-            // --- CORREÇÃO AQUI ---
-            // Limpa os campos e define o solicitante antes de mostrar o painel
             LimparCamposAbrirChamado();
-
-            // Define o nome do solicitante automaticamente e o bloqueia
             txtSolicitanteChamado.Text = this.usuarioLogado.Nome;
             txtSolicitanteChamado.ForeColor = Color.Black;
             txtSolicitanteChamado.ReadOnly = true;
-
-            // Define o email de contato automaticamente
             txtEmailContato.Text = this.usuarioLogado.Email;
             txtEmailContato.ForeColor = Color.Black;
-            // --- FIM DA CORREÇÃO ---
-
             MostrarPainel(pnlAbrirChamado);
         }
 
@@ -387,7 +425,6 @@ namespace SistemaLogin
 
         private void SetupAbrirChamadoPlaceholders() { /* ... */ }
 
-        // --- MÉTODO 'btnConfirmarChamado_Click' ATUALIZADO ---
         private void btnConfirmarChamado_Click(object sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(txtTituloChamado.Text) || txtTituloChamado.Text == PlaceholderTitulo)
@@ -398,15 +435,10 @@ namespace SistemaLogin
 
             try
             {
-                // --- CORREÇÃO AQUI ---
-                // Garante que o nome do solicitante salvo é o do usuário logado,
-                // e não o que estava no textbox (apesar de agora estar bloqueado).
                 string solicitanteNome = this.usuarioLogado.Nome;
-                // --- FIM DA CORREÇÃO ---
-
                 Database.AbrirChamado(
                     txtTituloChamado.Text,
-                    solicitanteNome, // <-- USA A VARIÁVEL CORRIGIDA
+                    solicitanteNome,
                     cmbPrioridadeChamado.Text,
                     cmbCategoriaChamado.Text,
                     txtEmailContato.Text,
@@ -471,7 +503,6 @@ namespace SistemaLogin
             {
                 lblPlaceholderFoto.Click += picPerfilFoto_Click;
             }
-
             PreencherCamposPerfil();
         }
 
@@ -636,6 +667,7 @@ namespace SistemaLogin
 
         private void SetupGridStyles(DataGridView dgv)
         {
+            if (dgv == null) return; // Proteção contra controle nulo
             dgv.BackgroundColor = Color.White;
             dgv.BorderStyle = BorderStyle.None;
             dgv.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
@@ -725,30 +757,21 @@ namespace SistemaLogin
             }
         }
 
-        // --- MÉTODO 'DataBindingComplete' (Grid 1) ATUALIZADO ---
         private void dgvNovosChamados_DataBindingComplete(object sender, DataGridViewBindingCompleteEventArgs e)
         {
             try
             {
                 string role = this.usuarioLogado.Role.ToLower();
 
-                // --- [CORREÇÃO] Lógica de layout separada por Role ---
-
                 if (role == "usuario")
                 {
-                    // --- 1. LAYOUT DO USUÁRIO (Baseado na imagem 174d48.png) ---
-
-                    // Colunas de Largura Fixa
+                    // --- 1. LAYOUT DO USUÁRIO ---
                     if (dgvNovosChamados.Columns["colId"] != null) { dgvNovosChamados.Columns["colId"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet; dgvNovosChamados.Columns["colId"].Width = 50; }
                     if (dgvNovosChamados.Columns["colprioridade"] != null) { dgvNovosChamados.Columns["colprioridade"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet; dgvNovosChamados.Columns["colprioridade"].Width = 100; }
                     if (dgvNovosChamados.Columns["colStatus"] != null) { dgvNovosChamados.Columns["colStatus"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet; dgvNovosChamados.Columns["colStatus"].Width = 100; }
                     if (dgvNovosChamados.Columns["colData"] != null) { dgvNovosChamados.Columns["colData"].DataPropertyName = "Data"; dgvNovosChamados.Columns["colData"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet; dgvNovosChamados.Columns["colData"].Width = 90; dgvNovosChamados.Columns["colData"].DefaultCellStyle.Format = "dd/MM/yyyy"; }
-
-                    // Colunas de Preenchimento (Fill)
                     if (dgvNovosChamados.Columns["colTitulo"] != null) { dgvNovosChamados.Columns["colTitulo"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill; }
                     if (dgvNovosChamados.Columns["colCategoria"] != null) { dgvNovosChamados.Columns["colCategoria"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill; }
-
-                    // Colunas Ocultas para o Usuário
                     if (dgvNovosChamados.Columns["colEmpresa"] != null) dgvNovosChamados.Columns["colEmpresa"].Visible = false;
                     if (dgvNovosChamados.Columns["colSolicitante"] != null) dgvNovosChamados.Columns["colSolicitante"].Visible = false;
                     if (dgvNovosChamados.Columns["colQuemAtuou1"] != null) dgvNovosChamados.Columns["colQuemAtuou1"].Visible = false;
@@ -756,15 +779,11 @@ namespace SistemaLogin
                 }
                 else // (role == "admin" || role == "agente")
                 {
-                    // --- 2. LAYOUT DO ADMIN/AGENTE (Baseado na imagem 15f7e5.png) ---
-
-                    // Colunas de Largura Fixa
+                    // --- 2. LAYOUT DO ADMIN/AGENTE ---
                     if (dgvNovosChamados.Columns["colId"] != null) { dgvNovosChamados.Columns["colId"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet; dgvNovosChamados.Columns["colId"].Width = 50; }
                     if (dgvNovosChamados.Columns["colprioridade"] != null) { dgvNovosChamados.Columns["colprioridade"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet; dgvNovosChamados.Columns["colprioridade"].Width = 100; }
                     if (dgvNovosChamados.Columns["colStatus"] != null) { dgvNovosChamados.Columns["colStatus"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet; dgvNovosChamados.Columns["colStatus"].Width = 100; }
                     if (dgvNovosChamados.Columns["colData"] != null) { dgvNovosChamados.Columns["colData"].DataPropertyName = "Data"; dgvNovosChamados.Columns["colData"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet; dgvNovosChamados.Columns["colData"].Width = 90; dgvNovosChamados.Columns["colData"].DefaultCellStyle.Format = "dd/MM/yyyy"; }
-
-                    // Botão de Ação (fixo)
                     if (dgvNovosChamados.Columns["colAtribuirBotao"] != null)
                     {
                         dgvNovosChamados.Columns["colAtribuirBotao"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
@@ -776,14 +795,10 @@ namespace SistemaLogin
                             btnColumn.UseColumnTextForButtonValue = true;
                         }
                     }
-
-                    // Colunas de Preenchimento (Fill)
                     if (dgvNovosChamados.Columns["colTitulo"] != null) { dgvNovosChamados.Columns["colTitulo"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill; }
                     if (dgvNovosChamados.Columns["colCategoria"] != null) { dgvNovosChamados.Columns["colCategoria"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill; }
                     if (dgvNovosChamados.Columns["colEmpresa"] != null) { dgvNovosChamados.Columns["colEmpresa"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill; }
                     if (dgvNovosChamados.Columns["colSolicitante"] != null) { dgvNovosChamados.Columns["colSolicitante"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill; }
-
-                    // Colunas Ocultas para Admin/Agente
                     if (dgvNovosChamados.Columns["colQuemAtuou1"] != null) dgvNovosChamados.Columns["colQuemAtuou1"].Visible = false;
                 }
             }
@@ -793,16 +808,12 @@ namespace SistemaLogin
             }
         }
 
-        // --- MÉTODO 'DataBindingComplete' (Grid 2) ATUALIZADO ---
         private void dgvChamadosAtribuidos_DataBindingComplete(object sender, DataGridViewBindingCompleteEventArgs e)
         {
             try
             {
                 string role = this.usuarioLogado.Role.ToLower();
 
-                // --- [CORREÇÃO] Aplicando a mesma lógica da Tabela 1 ---
-
-                // 1. Define as colunas que terão LARGURA FIXA (tags, datas, IDs)
                 if (dgvChamadosAtribuidos.Columns["colId2"] != null)
                 {
                     dgvChamadosAtribuidos.Columns["colId2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
@@ -830,9 +841,6 @@ namespace SistemaLogin
                     dgvChamadosAtribuidos.Columns["colAvaliacao"].AutoSizeMode = DataGridViewAutoSizeColumnMode.NotSet;
                     dgvChamadosAtribuidos.Columns["colAvaliacao"].Width = 100;
                 }
-
-                // 2. Define as colunas de TEXTO que vão preencher o espaço
-                //    (Elas vão dividir o espaço restante igualmente)
                 if (dgvChamadosAtribuidos.Columns["colTitulo2"] != null)
                 {
                     dgvChamadosAtribuidos.Columns["colTitulo2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
@@ -856,10 +864,6 @@ namespace SistemaLogin
                     dgvChamadosAtribuidos.Columns["colAtribuicao2"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 }
 
-                // --- [FIM DA CORREÇÃO] ---
-
-
-                // --- LÓGICA DE VISIBILIDADE DE COLUNAS (Grid 2) ---
                 if (role == "usuario")
                 {
                     if (dgvChamadosAtribuidos.Columns["colEmpresa2"] != null) dgvChamadosAtribuidos.Columns["colEmpresa2"].Visible = true;
@@ -885,11 +889,13 @@ namespace SistemaLogin
 
         private void dgvNovosChamados_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0) return;
+            // Ignora cliques no cabeçalho (a linha -1)
+            if (e.RowIndex < 0) return;
 
             string role = this.usuarioLogado.Role.ToLower();
 
-            if ((role == "admin" || role == "adm") && dgvNovosChamados.Columns[e.ColumnIndex].Name == "colAtribuirBotao")
+            // --- LÓGICA DO ADMIN (clicando no botão "Selecione") ---
+            if ((role == "admin" || role == "adm") && dgvNovosChamados.Columns[e.ColumnIndex].Name == "colAtribuirBotao")
             {
                 try
                 {
@@ -911,22 +917,22 @@ namespace SistemaLogin
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("Erro ao abrir o painel de atribuição. Verifique os controles 'pnlAtribuirChamado', etc.\n\nErro: " + ex.Message);
+                    MessageBox.Show("Erro ao abrir o painel de atribuição: " + ex.Message);
                 }
             }
-            else if (role == "agente")
-            {
-                if (e.ColumnIndex < 0) return;
 
+            // --- LÓGICA DO AGENTE (clicando em qualquer célula) ---
+            else if (role == "agente")
+            {
                 int idDoChamado = Convert.ToInt32(dgvNovosChamados.Rows[e.RowIndex].Cells["colId"].Value);
                 string tituloChamado = dgvNovosChamados.Rows[e.RowIndex].Cells["colTitulo"].Value.ToString();
                 string nomeDoAgente = this.usuarioLogado.Nome;
 
                 DialogResult confirma = MessageBox.Show(
-                    $"Você deseja atribuir o chamado #{idDoChamado} ({tituloChamado}) para você mesmo?",
-                    "Confirmar Atribuição",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question
+                  $"Você deseja atribuir o chamado #{idDoChamado} ({tituloChamado}) para você mesmo?",
+                  "Confirmar Atribuição",
+                  MessageBoxButtons.YesNo,
+                 MessageBoxIcon.Question
                 );
 
                 if (confirma == DialogResult.Yes)
@@ -934,13 +940,35 @@ namespace SistemaLogin
                     try
                     {
                         Database.AtribuirChamado(idDoChamado, nomeDoAgente, "Em andamento");
-                        CarregarChamadosNovos();
-                        CarregarChamadosAtribuidos();
-                    }
+                        CarregarChamadosNovos(); // O chamado vai sumir daqui
+                        CarregarChamadosAtribuidos(); // O chamado vai aparecer aqui
+                    }
                     catch (Exception ex)
                     {
                         MessageBox.Show("Erro ao atribuir o chamado: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
+                }
+            }
+
+            // ### ADICIONADO: LÓGICA DO USUÁRIO (clicando em qualquer célula) ###
+            else if (role == "usuario")
+            {
+                // O usuário clicou em "Minhas Solicitações" (dgvNovosChamados)
+                // Vamos abrir a conversa, assim como fazemos na tabela 2.
+                try
+                {
+                    var listaDeChamados = (List<Chamado>)dgvNovosChamados.DataSource;
+                    Chamado chamadoClicado = listaDeChamados[e.RowIndex];
+
+                    // 1. Mostra seu painel
+                    MostrarPainel(pnlConversaUsuario);
+
+                    // 2. Carrega os dados daquele chamado no painel
+                    CarregarConversaDoChamado(chamadoClicado);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Erro ao abrir o chamado: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -1054,7 +1082,6 @@ namespace SistemaLogin
             }
         }
 
-        // --- MÉTODO 'lblFiltros_Click' ATUALIZADO ---
         private void lblFiltros_Click(object sender, EventArgs e)
         {
             string role = this.usuarioLogado.Role.ToLower();
@@ -1302,10 +1329,7 @@ namespace SistemaLogin
         private void label8_Click(object sender, EventArgs e) { }
         private void label9_Click(object sender, EventArgs e) { }
         private void label10_Click(object sender, EventArgs e) { }
-
-        // --- CORRIGIDO ---
         private void label11_Click(object sender, EventArgs e) { }
-
         private void comboBox2_SelectedIndexChanged(object sender, EventArgs e) { }
         private void textBox2_TextChanged(object sender, EventArgs e) { }
         private void comboBox1_SelectedIndexChanged(object sender, EventArgs e) { }
@@ -1339,7 +1363,223 @@ namespace SistemaLogin
         }
 
         private void dgvNovosChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
-        private void dgvChamadosAtribuidos_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
+
+
+        private void CarregarConversaDoChamado(Chamado chamado)
+        {
+            _chamadoAbertoAtualmente = chamado; // Salva o chamado atual
+
+            AtualizarLabelsDeTempo(); // Roda a lógica 1 vez imediatamente
+            slaTimer.Start();         // Começa a atualizar a cada segundo
+
+            // --- 1. PREENCHE O CABEÇALHO ---
+            // Título (Ex: "Chamado (ID 2004)")
+            if (lblConversaIdTitulo != null)
+            {
+                lblConversaIdTitulo.Text = "Chamado (ID " + chamado.ID.ToString() + ")";
+            }
+
+            // Título principal
+            if (lblConversaTitulo != null)
+            {
+                lblConversaTitulo.Text = chamado.Titulo;
+            }
+
+            // Informações do Solicitante
+            if (lblConversaSolicitanteInfo != null)
+            {
+                lblConversaSolicitanteInfo.Text = "Solicitante: " + chamado.Solicitante;
+            }
+
+            // Informações do Agente
+            if (lblConversaAgenteInfo != null)
+            {
+                lblConversaAgenteInfo.Text = "Agente: " + chamado.AtribuidoA;
+            }
+
+            // --- 2. CONFIGURA AS TAGS (STATUS E PRIORIDADE) ---
+            // Tag de Status
+            if (lblConversaStatus != null)
+            {
+                lblConversaStatus.Text = chamado.Status;
+                // Define a cor baseado no status
+                switch (chamado.Status.ToLower())
+                {
+                    case "aberto":
+                    case "reaberto":
+                        lblConversaStatus.BackColor = Color.FromArgb(0, 122, 204); // Azul
+                        break;
+                    case "em andamento":
+                        lblConversaStatus.BackColor = Color.FromArgb(40, 167, 69); // Verde
+                        break;
+                    case "encerrado":
+                    case "resolvido":
+                        lblConversaStatus.BackColor = Color.FromArgb(108, 117, 125); // Cinza
+                        break;
+                    default:
+                        lblConversaStatus.BackColor = Color.Gray;
+                        break;
+                }
+            }
+
+            // Tag de Prioridade
+            if (lblConversaPrioridade != null)
+            {
+                lblConversaPrioridade.Text = chamado.Prioridade;
+                lblConversaPrioridade.ForeColor = Color.White;
+                switch (chamado.Prioridade.ToLower())
+                {
+                    case "urgente":
+                        lblConversaPrioridade.BackColor = Color.FromArgb(220, 53, 69); // Vermelho
+                        break;
+                    case "alta":
+                        lblConversaPrioridade.BackColor = Color.FromArgb(255, 160, 0); // Laranja
+                        break;
+                    case "média": // Corrigido de "media" para "média" para bater com a grid
+                    case "media":
+                        lblConversaPrioridade.BackColor = Color.FromArgb(255, 220, 0); // Amarelo
+                        lblConversaPrioridade.ForeColor = Color.Black;
+                        break;
+                    case "baixa":
+                        lblConversaPrioridade.BackColor = Color.FromArgb(40, 167, 69); // Verde
+                        break;
+                    default:
+                        lblConversaPrioridade.BackColor = Color.Gray;
+                        break;
+                }
+            }
+
+            // --- 3. CARREGAR MENSAGENS ANTERIORES (ATUALIZADO) ---
+            if (pnlMensagensContainer != null)
+            {
+                pnlMensagensContainer.Controls.Clear();
+            }
+            else
+            {
+                MessageBox.Show("Erro: pnlMensagensContainer não encontrado.");
+                return;
+            }
+
+
+            // 1. Adiciona a DESCRIÇÃO ORIGINAL como a primeira mensagem:
+            CriaCaixaDeMensagem(chamado.Solicitante, "Descrição", chamado.Descricao, chamado.Data);
+
+            // 2. Busca o histórico de MENSAGENS do banco
+            try
+            {
+                DataTable dtMensagens = Database.BuscarMensagens(chamado.ID);
+
+                if (dtMensagens != null && dtMensagens.Rows.Count > 0)
+                {
+                    // Loop para criar um card para cada mensagem
+                    foreach (DataRow row in dtMensagens.Rows)
+                    {
+                        string autor = row["AutorNome"].ToString();
+                        string texto = row["Texto"].ToString();
+                        DateTime data = Convert.ToDateTime(row["DataEnvio"]);
+
+                        // Define o tipo (Agente ou Cliente) para o label
+                        string tipoMensagem = "Mensagem";
+                        // Corrigido para lidar com nomes em maiúsculas/minúsculas
+                        if (autor.Equals(chamado.Solicitante, StringComparison.OrdinalIgnoreCase))
+                        {
+                            tipoMensagem = "Resposta do Cliente";
+                        }
+                        else
+                        {
+                            tipoMensagem = "Resposta do Agente";
+                        }
+
+                        // Chama o método que desenha o card da mensagem na tela
+                        CriaCaixaDeMensagem(autor, tipoMensagem, texto, data);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar histórico de mensagens: " + ex.Message);
+            }
+
+
+            // --- 4. EXIBIR/OCULTAR BOTÕES DE AÇÃO (CORRIGIDO) ---
+            string role = this.usuarioLogado.Role.ToLower();
+
+            // O botão "Enviar" (azul) deve ser visível para todos.
+            if (btnConversaEnviar != null)
+            {
+                btnConversaEnviar.Visible = true;
+            }
+
+            // Os botões "Cancelar" (vermelho) e "Encerrar" (cinza)
+            // só devem aparecer para Admin ou Agente (baseado na sua segunda foto).
+            bool isProfissional = (role == "admin" || role == "adm" || role == "agente");
+
+            if (btnConversaCancelarChamado != null)
+            {
+                btnConversaCancelarChamado.Visible = isProfissional;
+            }
+
+            if (btnConversaEncerrarChamado != null)
+            {
+                btnConversaEncerrarChamado.Visible = isProfissional;
+            }
+        }
+
+        // Este método cria um "card" de mensagem e o adiciona no painel rolável
+        private void CriaCaixaDeMensagem(string nome, string tipo, string texto, DateTime data)
+        {
+            if (pnlMensagensContainer == null) return;
+
+            // 1. O card principal (o fundo cinza claro)
+            Panel card = new Panel();
+            card.BackColor = Color.FromArgb(240, 240, 240); // Cor de fundo do card
+            card.Padding = new Padding(10);
+            card.Margin = new Padding(20, 10, 20, 10);
+            card.Dock = DockStyle.Top; // Empilha no topo
+            card.AutoSize = true;
+
+            // 2. O texto da mensagem (Descrição aqui...)
+            Label lblMensagem = new Label();
+            lblMensagem.Text = texto;
+            lblMensagem.Font = new Font("Segoe UI", 9F);
+            lblMensagem.Dock = DockStyle.Fill;
+            lblMensagem.AutoSize = true;
+            lblMensagem.Padding = new Padding(5);
+
+            // 3. O painel de cabeçalho da mensagem (Nome | Data)
+            Panel headerMsg = new Panel();
+            headerMsg.Dock = DockStyle.Top;
+            headerMsg.Height = 25;
+
+            // 4. O Label da data (20/04/2025 às 14h28)
+            Label lblData = new Label();
+            lblData.Text = data.ToString("dd/MM/yyyy 'às' HH:mm");
+            lblData.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
+            lblData.ForeColor = Color.Gray;
+            lblData.Dock = DockStyle.Right;
+            lblData.AutoSize = false;
+            lblData.TextAlign = ContentAlignment.MiddleRight;
+
+            // 5. O Label do nome (NomeCliente | Descrição)
+            Label lblNome = new Label();
+            lblNome.Text = nome + " | " + tipo;
+            lblNome.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblNome.Dock = DockStyle.Fill;
+            lblNome.AutoSize = false;
+            lblNome.TextAlign = ContentAlignment.MiddleLeft;
+
+            // --- Montagem ---
+            headerMsg.Controls.Add(lblNome);
+            headerMsg.Controls.Add(lblData);
+
+            card.Controls.Add(lblMensagem);
+            card.Controls.Add(headerMsg);
+
+            // Adiciona o card ao painel rolável
+            pnlMensagensContainer.Controls.Add(card);
+            card.BringToFront(); // Garante que o mais novo fique em cima (se Dock=Top)
+        }
+
         private void openFileDialog1_FileOk(object sender, CancelEventArgs e) { }
         private void label13_Click(object sender, EventArgs e) { }
         private void lblBoasVindas_Click(object sender, EventArgs e) { }
@@ -1355,17 +1595,18 @@ namespace SistemaLogin
 
         }
 
+        // ####################################################################
+        // ###         LÓGICA DA TABELA "TODOS OS CHAMADOS" (ORIGINAL)      ###
+        // ####################################################################
+
         private void CarregarTodosOsChamados()
         {
             try
             {
-                // 1. CHAMA A FUNÇÃO
                 DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
-
-                // 2. CONVERTE OS DADOS
                 List<Chamado> todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
 
-                // 3. ARMAZENA EM CACHE E EXIBE
+                // Armazena em cache (para filtros) e exibe na grid ORIGINAL
                 _todosChamadosCache = todosOsChamados ?? new List<Chamado>();
                 this.dgvTodosOsChamados.DataSource = new List<Chamado>(_todosChamadosCache);
             }
@@ -1375,7 +1616,7 @@ namespace SistemaLogin
             }
         }
 
-        // Helpers para filtragem
+        // Helpers para filtragem (usado por ambos os filtros)
         private string GetChamadoPropString(Chamado c, string propName)
         {
             if (c == null) return null;
@@ -1398,7 +1639,7 @@ namespace SistemaLogin
             return null;
         }
 
-        // Aplica os filtros definidos nos controles Tds*
+        // Aplica os filtros definidos nos controles Tds* (ORIGINAIS)
         private void btnTdsAplicar_Click(object sender, EventArgs e)
         {
             try
@@ -1423,52 +1664,27 @@ namespace SistemaLogin
                         return !string.IsNullOrEmpty(v) && v.IndexOf(prioridade, StringComparison.OrdinalIgnoreCase) >= 0;
                     });
                 }
-
+                // ... (lógica de filtro para outras colunas) ...
                 if (!string.IsNullOrEmpty(categoria))
                 {
-                    query = query.Where(c =>
-                    {
-                        var v = GetChamadoPropString(c, "Categoria");
-                        return !string.IsNullOrEmpty(v) && v.IndexOf(categoria, StringComparison.OrdinalIgnoreCase) >= 0;
-                    });
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "Categoria"); return !string.IsNullOrEmpty(v) && v.IndexOf(categoria, StringComparison.OrdinalIgnoreCase) >= 0; });
                 }
-
                 if (!string.IsNullOrEmpty(status))
                 {
-                    query = query.Where(c =>
-                    {
-                        var v = GetChamadoPropString(c, "Status");
-                        return !string.IsNullOrEmpty(v) && v.IndexOf(status, StringComparison.OrdinalIgnoreCase) >= 0;
-                    });
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "Status"); return !string.IsNullOrEmpty(v) && v.IndexOf(status, StringComparison.OrdinalIgnoreCase) >= 0; });
                 }
-
                 if (!string.IsNullOrEmpty(empresa))
                 {
-                    query = query.Where(c =>
-                    {
-                        var v = GetChamadoPropString(c, "NomeEmpresa");
-                        return !string.IsNullOrEmpty(v) && v.IndexOf(empresa, StringComparison.OrdinalIgnoreCase) >= 0;
-                    });
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "NomeEmpresa"); return !string.IsNullOrEmpty(v) && v.IndexOf(empresa, StringComparison.OrdinalIgnoreCase) >= 0; });
                 }
-
                 if (!string.IsNullOrEmpty(atribuidoA))
                 {
-                    query = query.Where(c =>
-                    {
-                        var v = GetChamadoPropString(c, "AtribuidoA");
-                        return !string.IsNullOrEmpty(v) && v.IndexOf(atribuidoA, StringComparison.OrdinalIgnoreCase) >= 0;
-                    });
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "AtribuidoA"); return !string.IsNullOrEmpty(v) && v.IndexOf(atribuidoA, StringComparison.OrdinalIgnoreCase) >= 0; });
                 }
-
                 if (!string.IsNullOrEmpty(solicitante))
                 {
-                    query = query.Where(c =>
-                    {
-                        var v = GetChamadoPropString(c, "Solicitante");
-                        return !string.IsNullOrEmpty(v) && v.IndexOf(solicitante, StringComparison.OrdinalIgnoreCase) >= 0;
-                    });
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "Solicitante"); return !string.IsNullOrEmpty(v) && v.IndexOf(solicitante, StringComparison.OrdinalIgnoreCase) >= 0; });
                 }
-
                 if (isTdsDataSelecionada && TdsDataTime != null)
                 {
                     DateTime filtroData = TdsDataTime.Value.Date;
@@ -1489,8 +1705,8 @@ namespace SistemaLogin
             }
         }
 
-        // Limpa os filtros e restaura a lista completa
-        private void btnTdsLimpar_Click(object sender, EventArgs e)
+        // Limpa os filtros e restaura a lista completa (ORIGINAL)
+        private void BtnLimparConfiguracoes_Click(object sender, EventArgs e)
         {
             try
             {
@@ -1517,11 +1733,8 @@ namespace SistemaLogin
             }
         }
 
-        // Stubs para handlers referenciados pelo Designer (adicionar dentro da classe TelaPrincipal)
-
         private void btnFiltrosTodosOsChamados_Click(object sender, EventArgs e)
         {
-            // Toggle seguro do painel de filtros (nome que o Designer pode estar referenciando)
             if (pnlFiltrosTodosOsChamados != null)
             {
                 pnlFiltrosTodosOsChamados.Visible = !pnlFiltrosTodosOsChamados.Visible;
@@ -1529,25 +1742,10 @@ namespace SistemaLogin
             }
         }
 
-        private void cmbFiltroCategoria_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            // Handler vazio para compatibilidade com Designer.
-        }
-
-        private void cmbFiltroEncPrioridade_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            // Handler vazio para compatibilidade com Designer.
-        }
-
-        private void cmbFiltroPrioridade_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            // Handler vazio para compatibilidade com Designer.
-        }
-
-        private void dgvTodosOsChamados_CellContentClick(object sender, DataGridViewCellEventArgs e)
-        {
-            // Placeholder: trate cliques em células da grid "Todos os Chamados" se necessário.
-        }
+        private void cmbFiltroCategoria_SelectedIndexChanged(object sender, EventArgs e) { }
+        private void cmbFiltroEncPrioridade_SelectedIndexChanged(object sender, EventArgs e) { }
+        private void cmbFiltroPrioridade_SelectedIndexChanged(object sender, EventArgs e) { }
+        private void dgvTodosOsChamados_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
 
         private void dgvTodosOsChamados_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
         {
@@ -1559,11 +1757,7 @@ namespace SistemaLogin
                 e.Handled = true;
                 e.PaintBackground(e.CellBounds, true);
 
-                if (e.Value == null)
-                {
-                    // desenha vazio
-                    return;
-                }
+                if (e.Value == null) return;
 
                 string valor = e.Value.ToString();
                 Color corTag = Color.Transparent;
@@ -1571,22 +1765,12 @@ namespace SistemaLogin
 
                 switch (valor.ToLower())
                 {
-                    case "urgente":
-                        corTag = Color.FromArgb(220, 53, 69); // vermelho
-                        break;
-                    case "alta":
-                        corTag = Color.FromArgb(255, 160, 0); // laranja
-                        break;
+                    case "urgente": corTag = Color.FromArgb(220, 53, 69); break;
+                    case "alta": corTag = Color.FromArgb(255, 160, 0); break;
                     case "media":
-                    case "média":
-                        corTag = Color.FromArgb(255, 220, 0); // amarelo
-                        corTexto = Color.Black;
-                        break;
-                    case "baixa":
-                        corTag = Color.FromArgb(40, 167, 69); // verde
-                        break;
+                    case "média": corTag = Color.FromArgb(255, 220, 0); corTexto = Color.Black; break;
+                    case "baixa": corTag = Color.FromArgb(40, 167, 69); break;
                     default:
-                        // caso não seja uma prioridade conhecida, escreve o texto normal
                         TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, e.CellBounds, e.CellStyle.ForeColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
                         return;
                 }
@@ -1603,7 +1787,6 @@ namespace SistemaLogin
                 {
                     e.Graphics.FillRectangle(tagBrush, tagRect);
                 }
-
                 TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, tagRect, corTexto, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
         }
@@ -1619,13 +1802,11 @@ namespace SistemaLogin
                 int reabertos = todosOsChamados.Count(c => !string.IsNullOrEmpty(c.Status) && c.Status.Trim().ToLower() == "reaberto");
                 int encerrados = todosOsChamados.Count(c => !string.IsNullOrEmpty(c.Status) && c.Status.Trim().ToLower() == "encerrado");
 
-                // Atualiza labels (verifique se os nomes existem no Designer)
                 if (lblTotalAbertos != null) lblTotalAbertos.Text = abertos.ToString();
                 if (lblTotalEmAndamento != null) lblTotalEmAndamento.Text = emAndamento.ToString();
                 if (lblTotalReabertos != null) lblTotalReabertos.Text = reabertos.ToString();
                 if (lblTotalEncerrados != null) lblTotalEncerrados.Text = encerrados.ToString();
 
-                // Chart pizza - resumo de status
                 if (chtResumoStatus != null)
                 {
                     string nomeSeriePizza = "Status";
@@ -1640,7 +1821,6 @@ namespace SistemaLogin
                     if (encerrados > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Encerrado", encerrados);
                 }
 
-                // Chart linha - chamados por mês
                 if (chtChamadosPorMes != null)
                 {
                     string nomeSerieLinha = "Chamados";
@@ -1668,23 +1848,439 @@ namespace SistemaLogin
             }
         }
 
-private void panel12_Paint(object sender, PaintEventArgs e)
+        private void panel12_Paint(object sender, PaintEventArgs e) { }
+        private void panel13_VisibleChanged(object sender, EventArgs e) { }
+
+        private void pnlTodosChamados_Paint(object sender, PaintEventArgs e) { }
+
+
+        //Jamille preencher essa tabela de todos os chamados na tela de Configurações
+        private void CarregarTodosOsChamadosConfiguracoes()
         {
-            // Handler vazio para compatibilidade com o Designer.
-            // Se precisar desenhar algo no panel12, implemente aqui.
+            
+        }
+        
+        private void lnkMostrarFiltros_Click(object sender, EventArgs e)
+        {
+            // Isso vai controlar o SEU NOVO painel de filtros da tela de Configurações
+            if (pnlFiltrosConfiguracoesTodosOsChamados != null)
+            {
+                pnlFiltrosConfiguracoesTodosOsChamados.Visible = !pnlFiltrosConfiguracoesTodosOsChamados.Visible;
+
+                if (pnlFiltrosConfiguracoesTodosOsChamados.Visible)
+                {
+                    pnlFiltrosConfiguracoesTodosOsChamados.BringToFront();
+                }
+            }
         }
 
-        private void panel13_VisibleChanged(object sender, EventArgs e)
+        // Evento do SEU NOVO botão "Aplicar"
+        private void btnTdsAplicarConfiguracoes_Click(object sender, EventArgs e)
         {
-            // Handler vazio para compatibilidade com o Designer.
-            // Se desejar reagir quando panel13 ficar visível, implemente aqui.
+            try
+            {
+                if (_todosChamadosCache == null) CarregarTodosOsChamadosConfiguracoes();
+                if (_todosChamadosCache == null) return;
+
+                IEnumerable<Chamado> query = _todosChamadosCache;
+
+                // USA OS SEUS NOVOS CONTROLES
+                string prioridade = TdsPrioridadeConfiguracoes?.Text?.Trim();
+                string categoria = TdsCategoriaConfiguracoes?.Text?.Trim();
+                string status = TdsStatusConfiguracoes?.Text?.Trim();
+                string empresa = TdsEmpresaConfiguracoes?.Text?.Trim();
+                string atribuidoA = TdsAtribuidoAConfiguracoes?.Text?.Trim();
+                string solicitante = TdsSolicitanteConfiguracoes?.Text?.Trim();
+
+                // A lógica de filtro é idêntica
+                if (!string.IsNullOrEmpty(prioridade))
+                {
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "Prioridade"); return !string.IsNullOrEmpty(v) && v.IndexOf(prioridade, StringComparison.OrdinalIgnoreCase) >= 0; });
+                }
+                if (!string.IsNullOrEmpty(categoria))
+                {
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "Categoria"); return !string.IsNullOrEmpty(v) && v.IndexOf(categoria, StringComparison.OrdinalIgnoreCase) >= 0; });
+                }
+                if (!string.IsNullOrEmpty(status))
+                {
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "Status"); return !string.IsNullOrEmpty(v) && v.IndexOf(status, StringComparison.OrdinalIgnoreCase) >= 0; });
+                }
+                if (!string.IsNullOrEmpty(empresa))
+                {
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "NomeEmpresa"); return !string.IsNullOrEmpty(v) && v.IndexOf(empresa, StringComparison.OrdinalIgnoreCase) >= 0; });
+                }
+                if (!string.IsNullOrEmpty(atribuidoA))
+                {
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "AtribuidoA"); return !string.IsNullOrEmpty(v) && v.IndexOf(atribuidoA, StringComparison.OrdinalIgnoreCase) >= 0; });
+                }
+                if (!string.IsNullOrEmpty(solicitante))
+                {
+                    query = query.Where(c => { var v = GetChamadoPropString(c, "Solicitante"); return !string.IsNullOrEmpty(v) && v.IndexOf(solicitante, StringComparison.OrdinalIgnoreCase) >= 0; });
+                }
+
+                // Usa a SUA NOVA flag de data
+                if (isTdsDataConfiguracoesSelecionada && TdsDataTimeConfiguracoes != null)
+                {
+                    DateTime filtroData = TdsDataTimeConfiguracoes.Value.Date;
+                    query = query.Where(c =>
+                    {
+                        var dt = GetChamadoDate(c);
+                        return dt.HasValue && dt.Value.Date == filtroData;
+                    });
+                }
+
+                // Coloca o resultado na SUA NOVA tabela
+                var resultado = query.ToList();
+                dgvConfiguracoesTodosOsChamados.DataSource = resultado;
+                dgvConfiguracoesTodosOsChamados.Refresh();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao aplicar filtros: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
-        private void pnlTodosChamados_Paint(object sender, PaintEventArgs e)
+        // Evento do SEU NOVO link "Limpar"
+        private void btnTdsLimparConfiguracoes_Click(object sender, EventArgs e)
         {
-            // Handler vazio para compatibilidade com o Designer.
-            // Se precisar desenhar algo no painel TodosChamados, implemente aqui.
-        }
-    }
-    }
+            try
+            {
+                // Limpa SEUS NOVOS controles
+                if (TdsPrioridadeConfiguracoes != null) TdsPrioridadeConfiguracoes.Text = "";
+                if (TdsCategoriaConfiguracoes != null) TdsCategoriaConfiguracoes.Text = "";
+                if (TdsStatusConfiguracoes != null) TdsStatusConfiguracoes.Text = "";
+                if (TdsEmpresaConfiguracoes != null) TdsEmpresaConfiguracoes.Text = "";
+                if (TdsAtribuidoAConfiguracoes != null) TdsAtribuidoAConfiguracoes.Text = "";
+                if (TdsSolicitanteConfiguracoes != null) TdsSolicitanteConfiguracoes.Text = "";
 
+                // Reseta SEU NOVO campo de data
+                if (TdsDataTimeConfiguracoes != null)
+                {
+                    isTdsDataConfiguracoesSelecionada = false;
+                    TdsDataTimeConfiguracoes.Value = DateTime.Now;
+                }
+
+                if (_todosChamadosCache == null) CarregarTodosOsChamadosConfiguracoes();
+
+                // Recarrega SUA NOVA tabela
+                dgvConfiguracoesTodosOsChamados.DataSource = new List<Chamado>(_todosChamadosCache ?? new List<Chamado>());
+                dgvConfiguracoesTodosOsChamados.Refresh();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao limpar filtros: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Evento de Pintura da SUA NOVA tabela
+        private void dgvFiltrosConfiguracoesTodosOsChamados_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+
+            // ATENÇÃO: Verifique se o nome da sua coluna de prioridade no Designer é "ColunPrioridade".
+            // Se for outro nome (ex: "ColunPrioridadeConfiguracoes"), troque o nome abaixo.
+            string nomeColunaPrioridade = "ColunPrioridade";
+
+            if (dgvConfiguracoesTodosOsChamados.Columns[e.ColumnIndex].Name == nomeColunaPrioridade)
+            {
+                e.Handled = true;
+                e.PaintBackground(e.CellBounds, true);
+
+                if (e.Value == null) return;
+
+                string valor = e.Value.ToString();
+                Color corTag = Color.Transparent;
+                Color corTexto = Color.White;
+
+                switch (valor.ToLower())
+                {
+                    case "urgente": corTag = Color.FromArgb(220, 53, 69); break;
+                    case "alta": corTag = Color.FromArgb(255, 160, 0); break;
+                    case "media":
+                    case "média": corTag = Color.FromArgb(255, 220, 0); corTexto = Color.Black; break;
+                    case "baixa": corTag = Color.FromArgb(40, 167, 69); break;
+                    default:
+                        TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, e.CellBounds, e.CellStyle.ForeColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                        return;
+                }
+
+                int tagWidth = 80;
+                int tagHeight = 22;
+                Rectangle tagRect = new Rectangle(
+                    e.CellBounds.X + (e.CellBounds.Width - tagWidth) / 2,
+                    e.CellBounds.Y + (e.CellBounds.Height - tagHeight) / 2,
+                    tagWidth,
+                    tagHeight);
+
+                using (Brush tagBrush = new SolidBrush(corTag))
+                {
+                    e.Graphics.FillRectangle(tagBrush, tagRect);
+                }
+                TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, tagRect, corTexto, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+        }
+        
+        private void dgvConfiguracoesTodosOsChamados_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
+        }
+
+        private void dgvChamadosAtribuidos_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            
+            // Ignora cliques no cabeçalho (a linha -1)
+            if (e.RowIndex < 0)
+            {
+                return;
+            }
+
+            // Ignora cliques no cabeçalho (a linha -1)
+
+
+            if (e.RowIndex < 0)
+            {
+                return;
+            }
+
+            // Se você tiver uma coluna de botão (como "Avaliar"), 
+            // é bom checar se o clique foi nela.
+            string nomeColuna = dgvChamadosAtribuidos.Columns[e.ColumnIndex].Name;
+            if (nomeColuna == "colAvaliacao")
+            {
+                // A lógica de avaliação (se houver) deve estar no
+                // evento CellContentClick. Então, aqui a gente só sai.
+                return;
+            }
+
+            // Se o clique foi em qualquer outra célula, abre a conversa.
+            try
+            {
+                var listaDeChamados = (List<Chamado>)dgvChamadosAtribuidos.DataSource;
+                Chamado chamadoClicado = listaDeChamados[e.RowIndex];
+
+                // 1. Mostra seu painel
+                MostrarPainel(pnlConversaUsuario);
+
+                // 2. Carrega os dados daquele chamado no painel
+                CarregarConversaDoChamado(chamadoClicado);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao abrir o chamado: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        //---------------------------------------- dentro do panel de conversa do usuário ----------------------------------------
+        private void pnlMensagensContainer_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void btnConversaVoltar_Click_1(object sender, EventArgs e)
+        {
+            // Simplesmente chama o "MostrarPainel" para o painel principal
+            MostrarPainel(pnlDashboard);
+
+            slaTimer.Stop();
+        }
+
+        private void btnConversaEncerrarChamado_Click(object sender, EventArgs e)
+        {
+            // 1. Verifica se há um chamado aberto
+            if (_chamadoAbertoAtualmente == null) return;
+
+            // 2. Pede confirmação
+            DialogResult confirma = MessageBox.Show(
+             "Você deseja marcar este chamado como 'Encerrado'?",
+             "Encerrar Chamado",
+             MessageBoxButtons.YesNo,
+             MessageBoxIcon.Question
+             );
+
+            if (confirma == DialogResult.Yes)
+            {
+                try
+                {
+                    // 3. Chama o novo método do Database
+                    Database.AtualizarStatusChamado(_chamadoAbertoAtualmente.ID, "Encerrado");
+                    MessageBox.Show("Chamado encerrado com sucesso.", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    // 4. Recarrega as listas e volta ao dashboard
+                    CarregarChamadosNovos();
+                    CarregarChamadosAtribuidos();
+                    MostrarPainel(pnlDashboard);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Erro ao encerrar o chamado: " + ex.Message);
+                }
+            }
+        }
+
+        private void btnConversaCancelarChamado_Click(object sender, EventArgs e)
+        {
+            // 1. Verifica se há um chamado aberto
+            if (_chamadoAbertoAtualmente == null) return;
+
+            // 2. Pede confirmação (com um aviso mais forte!)
+            DialogResult confirma = MessageBox.Show(
+        "TEM CERTEZA?\n\nEsta ação é irreversível e vai apagar permanentemente este chamado e todo o seu histórico de mensagens.\n\nDeseja continuar?",
+        "Cancelar Chamado (PERIGO)",
+        MessageBoxButtons.YesNo,
+        MessageBoxIcon.Warning // Ícone de aviso
+            );
+
+            if (confirma == DialogResult.Yes)
+            {
+                try
+                {
+                    // 3. Chama o novo método do Database
+                    Database.DeletarChamado(_chamadoAbertoAtualmente.ID);
+                    MessageBox.Show("Chamado cancelado e excluído com sucesso.", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    
+                   // 4. Recarrega as listas e volta ao dashboard
+                    CarregarChamadosNovos();
+                    CarregarChamadosAtribuidos();
+                    MostrarPainel(pnlDashboard);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Erro ao cancelar o chamado: " + ex.Message);
+                }
+                }
+            }
+
+        private void btnConversaEnviar_Click(object sender, EventArgs e)
+        {
+            // 1. Verifica se tem um chamado aberto e se a mensagem não está vazia
+            if (_chamadoAbertoAtualmente == null)
+            {
+                MessageBox.Show("Erro: Nenhum chamado está aberto.");
+                return;
+            }
+
+            string textoMensagem = txtConversaResposta.Text.Trim();
+
+            if (string.IsNullOrEmpty(textoMensagem))
+            {
+                MessageBox.Show("Por favor, digite uma mensagem para enviar.");
+                return;
+            }
+
+            try
+            {
+                // 2. Salva a mensagem no banco de dados
+                string autor = this.usuarioLogado.Nome;
+                Database.SalvarMensagem(_chamadoAbertoAtualmente.ID, autor, textoMensagem);
+
+                // 3. Mostra a nova mensagem na tela NA HORA
+                // (Usando o mesmo método que você já tem!)
+                CriaCaixaDeMensagem(autor, "Mensagem", textoMensagem, DateTime.Now);
+
+                // 4. Limpa a caixa de texto
+                txtConversaResposta.Text = "";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao salvar a mensagem: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void lnkFiltroEncLimpar_Click_1(object sender, EventArgs e)
+        {
+            
+        }
+
+        private void slaTimer_Tick(object sender, EventArgs e)
+        {
+            AtualizarLabelsDeTempo();
+        }
+
+        private void AtualizarLabelsDeTempo()
+        {
+            // Se nenhum chamado estiver aberto, para o timer
+            if (_chamadoAbertoAtualmente == null || lblConversaTempoDecorrido == null || lblConversaSLA == null)
+            {
+                slaTimer.Stop();
+                return;
+            }
+
+            // Se o chamado já estiver finalizado, para o timer e trava os labels
+            string status = _chamadoAbertoAtualmente.Status.ToLower();
+            if (status == "encerrado" || status == "resolvido" || status == "cancelado")
+            {
+                lblConversaTempoDecorrido.Text = "Finalizado";
+                lblConversaTempoDecorrido.BackColor = Color.Gray;
+                lblConversaSLA.Text = "Concluído";
+                lblConversaSLA.BackColor = Color.Gray;
+                slaTimer.Stop();
+                return;
+            }
+
+            // 1. Define o tempo limite (SLA) baseado nas suas regras
+            TimeSpan slaTimeLimit;
+            switch (_chamadoAbertoAtualmente.Prioridade.ToLower())
+            {
+                case "urgente": slaTimeLimit = TimeSpan.FromHours(2); break;
+                case "alta": slaTimeLimit = TimeSpan.FromHours(4); break;
+                case "media":
+                case "média": slaTimeLimit = TimeSpan.FromHours(12); break;
+                case "baixa": slaTimeLimit = TimeSpan.FromHours(24); break;
+                default: slaTimeLimit = TimeSpan.FromHours(48); break; // Um padrão
+            }
+
+            // 2. Calcula as datas
+            DateTime dataAbertura = _chamadoAbertoAtualmente.Data;
+            DateTime dataLimite = dataAbertura.Add(slaTimeLimit);
+            TimeSpan tempoRestante = dataLimite - DateTime.Now;
+
+            // 3. Atualiza o label do TEMPO (lblConversaTempoDecorrido)
+            if (tempoRestante.TotalSeconds > 0)
+            {
+                // Formata (Ex: 01d 03h 45m 12s)
+                lblConversaTempoDecorrido.Text = string.Format("{0:00}d {1:00}h {2:00}m {3:00}s",
+          tempoRestante.Days, tempoRestante.Hours, tempoRestante.Minutes, tempoRestante.Seconds);
+
+                // Lógica de Cor "Crítico"
+                // (25% ou menos do tempo total restante)
+                double porcentagemRestante = tempoRestante.TotalSeconds / slaTimeLimit.TotalSeconds;
+
+                if (porcentagemRestante <= 0.25)
+                {
+                    lblConversaTempoDecorrido.BackColor = Color.OrangeRed; // Amarelo/Laranja
+                }
+                else
+                {
+                    lblConversaTempoDecorrido.BackColor = Color.FromArgb(40, 167, 69); // Verde
+                }
+            }
+            else
+            {
+                lblConversaTempoDecorrido.Text = "Tempo Esgotado";
+                lblConversaTempoDecorrido.BackColor = Color.FromArgb(220, 53, 69); // Vermelho
+            }
+
+            // 4. Atualiza o label do SLA (lblConversaSLA)
+            // (Minha interpretação: O status geral do SLA baseado no tempo usado)
+            TimeSpan tempoDecorrido = DateTime.Now - dataAbertura;
+            double porcentagemUsada = tempoDecorrido.TotalSeconds / slaTimeLimit.TotalSeconds;
+
+            if (porcentagemUsada < 0.75) // Menos de 75% do tempo usado
+            {
+                lblConversaSLA.Text = "SLA (Bom)";
+                lblConversaSLA.BackColor = Color.FromArgb(40, 167, 69); // Verde
+            }
+            else if (porcentagemUsada < 1.0) // Entre 75% e 100%
+            {
+                lblConversaSLA.Text = "SLA (Em Risco)";
+                lblConversaSLA.BackColor = Color.Orange; // Amarelo
+            }
+            else // Mais de 100%
+            {
+                lblConversaSLA.Text = "SLA (Violado)";
+                lblConversaSLA.BackColor = Color.FromArgb(220, 53, 69); // Vermelho
+            }
+        }
+
+    } // Fim da classe TelaPrincipal
+} // Fim do namespace

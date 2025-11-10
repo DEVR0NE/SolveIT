@@ -824,5 +824,151 @@ namespace SistemaLogin.Data
             }
             return dataTable;
         }
+        
+        // Mensagens de Agente e Usuario.
+        public static void SalvarMensagem(int idChamado, string autor, string texto)
+        {
+            // Você pode criar um método para criar a tabela, como fez com as outras
+            // CriarTabelaMensagens(); 
+
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = @"INSERT INTO Mensagens (IdChamado, AutorNome, Texto, DataEnvio) 
+                               VALUES (@IdChamado, @AutorNome, @Texto, @DataEnvio)";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@IdChamado", idChamado);
+                    comando.Parameters.AddWithValue("@AutorNome", autor);
+                    comando.Parameters.AddWithValue("@Texto", texto);
+                    comando.Parameters.AddWithValue("@DataEnvio", DateTime.Now);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // ADICIONE ESTE MÉTODO TAMBÉM (PARA CARREGAR O HISTÓRICO)
+        public static DataTable BuscarMensagens(int idChamado)
+        {
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    string sql = "SELECT * FROM Mensagens WHERE IdChamado = @IdChamado ORDER BY DataEnvio ASC";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.SelectCommand.Parameters.AddWithValue("@IdChamado", idChamado);
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar mensagens: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        // ### INÍCIO DO CÓDIGO ADICIONADO ###
+
+        public static void CriarTabelaMensagens()
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = @"
+                IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Mensagens' AND xtype='U')
+                CREATE TABLE Mensagens (
+                    Id INT IDENTITY(1,1) PRIMARY KEY,
+                    IdChamado INT NOT NULL,
+                    AutorNome NVARCHAR(100),
+                    Texto NVARCHAR(MAX),
+                    DataEnvio DATETIME NOT NULL,
+                    AutorRole NVARCHAR(50) NULL, 
+                    FOREIGN KEY (IdChamado) REFERENCES Chamados(Id)
+                );";
+
+                // Script para adicionar a nova coluna se a tabela já existir
+                string sqlAlter = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Mensagens' AND COLUMN_NAME = 'AutorRole') ALTER TABLE Mensagens ADD AutorRole NVARCHAR(50) NULL";
+
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.ExecuteNonQuery();
+                }
+                using (var comandoAlter = new SqlCommand(sqlAlter, conexao))
+                {
+                    comandoAlter.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // ATUALIZADO: Agora aceita 'autorRole'
+        public static void SalvarMensagem(int idChamado, string autor, string texto, string autorRole)
+        {
+            CriarTabelaMensagens(); // Garante que a tabela exista
+
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = @"INSERT INTO Mensagens (IdChamado, AutorNome, Texto, DataEnvio, AutorRole) 
+                               VALUES (@IdChamado, @AutorNome, @Texto, @DataEnvio, @AutorRole)";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@IdChamado", idChamado);
+                    comando.Parameters.AddWithValue("@AutorNome", autor);
+                    comando.Parameters.AddWithValue("@Texto", texto);
+                    comando.Parameters.AddWithValue("@DataEnvio", DateTime.Now);
+                    comando.Parameters.AddWithValue("@AutorRole", autorRole);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // ### NOVO MÉTODO (Para o botão Encerrar) ###
+        public static void AtualizarStatusChamado(int idChamado, string novoStatus)
+        {
+            // Este método é mais simples que o 'AtribuirChamado'
+            // porque ele só muda o status, mais nada.
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = "UPDATE Chamados SET Status = @NovoStatus WHERE Id = @IdChamado";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@NovoStatus", novoStatus);
+                    comando.Parameters.AddWithValue("@IdChamado", idChamado);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // ### NOVO MÉTODO (Para o botão Cancelar) ###
+        public static void DeletarChamado(int idChamado)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+
+                // IMPORTANTE: 1. Apagar as mensagens filhas PRIMEIRO
+                // (Se não fizermos isso, o SQL dará um erro de chave estrangeira)
+                string sqlMensagens = "DELETE FROM Mensagens WHERE IdChamado = @IdChamado";
+                using (var comandoMsg = new SqlCommand(sqlMensagens, conexao))
+                {
+                    comandoMsg.Parameters.AddWithValue("@IdChamado", idChamado);
+                    comandoMsg.ExecuteNonQuery();
+                }
+
+                // 2. Apagar o chamado pai DEPOIS
+                string sqlChamado = "DELETE FROM Chamados WHERE Id = @IdChamado";
+                using (var comandoChamado = new SqlCommand(sqlChamado, conexao))
+                {
+                    comandoChamado.Parameters.AddWithValue("@IdChamado", idChamado);
+                    comandoChamado.ExecuteNonQuery();
+                }
+            }
+        }
+
+
     }
 }
