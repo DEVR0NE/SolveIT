@@ -904,23 +904,28 @@ namespace SistemaLogin.Data
         }
 
         // ATUALIZADO: Agora aceita 'autorRole'
-        public static void SalvarMensagem(int idChamado, string autor, string texto, string autorRole)
+        public static int SalvarMensagem(int idChamado, string autor, string texto, string autorRole)
         {
-            CriarTabelaMensagens(); // Garante que a tabela exista
+            CriarTabelaMensagens();
 
-            using (var conexao = GetConnection())
+            using (var conexao = GetConnection())
             {
                 conexao.Open();
-                string sql = @"INSERT INTO Mensagens (IdChamado, AutorNome, Texto, DataEnvio, AutorRole) 
-                               VALUES (@IdChamado, @AutorNome, @Texto, @DataEnvio, @AutorRole)";
-                using (var comando = new SqlCommand(sql, conexao))
+                // Modificado para retornar o ID recém-criado
+                string sql = @"INSERT INTO Mensagens (IdChamado, AutorNome, Texto, DataEnvio, AutorRole) 
+                               VALUES (@IdChamado, @AutorNome, @Texto, @DataEnvio, @AutorRole);
+                               SELECT SCOPE_IDENTITY();"; // Pega o último ID inserido
+                using (var comando = new SqlCommand(sql, conexao))
                 {
                     comando.Parameters.AddWithValue("@IdChamado", idChamado);
                     comando.Parameters.AddWithValue("@AutorNome", autor);
                     comando.Parameters.AddWithValue("@Texto", texto);
                     comando.Parameters.AddWithValue("@DataEnvio", DateTime.Now);
                     comando.Parameters.AddWithValue("@AutorRole", autorRole);
-                    comando.ExecuteNonQuery();
+
+                    // Executa e pega o ID retornado
+                    object result = comando.ExecuteScalar();
+                    return Convert.ToInt32(result);
                 }
             }
         }
@@ -968,7 +973,43 @@ namespace SistemaLogin.Data
                 }
             }
         }
-
+        public static void CriarTabelaAnexos()
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = @"
+                IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Anexos' AND xtype='U')
+                CREATE TABLE Anexos (
+                    Id INT IDENTITY(1,1) PRIMARY KEY,
+                    IdMensagem INT NOT NULL,
+                    NomeArquivo NVARCHAR(255),
+                    DadosArquivo VARBINARY(MAX),
+                    FOREIGN KEY (IdMensagem) REFERENCES Mensagens(Id)
+                );";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+        public static void SalvarAnexo(int idMensagem, string nomeArquivo, byte[] dadosArquivo)
+        {
+            CriarTabelaAnexos(); // Garante que a tabela exista
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = @"INSERT INTO Anexos (IdMensagem, NomeArquivo, DadosArquivo) 
+                               VALUES (@IdMensagem, @NomeArquivo, @DadosArquivo)";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@IdMensagem", idMensagem);
+                    comando.Parameters.AddWithValue("@NomeArquivo", nomeArquivo);
+                    comando.Parameters.AddWithValue("@DadosArquivo", dadosArquivo);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
 
     }
 }

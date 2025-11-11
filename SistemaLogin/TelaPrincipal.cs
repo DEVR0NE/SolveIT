@@ -23,6 +23,7 @@ namespace SistemaLogin
         private bool isDataFiltroSelecionada = false;
         private bool isDataFiltroEncSelecionada = false; // (Para o filtro do usuário)
         private Chamado _chamadoAbertoAtualmente = null;
+        private List<string> _listaAnexos = new List<string>();
 
         // --- CONSTANTES DE PLACEHOLDER ---
         private const string PlaceholderTitulo = "Título";
@@ -53,6 +54,16 @@ namespace SistemaLogin
 
             dgvChamadosAtribuidos.CellClick += dgvChamadosAtribuidos_CellClick;
             slaTimer.Tick += slaTimer_Tick;
+            if (lnkSelecionarArquivo != null)
+            {
+                lnkSelecionarArquivo.Click += lnkSelecionarArquivo_Click;
+            }
+            if (lblAnexoDropArea != null)
+            {
+                lblAnexoDropArea.AllowDrop = true; // Garante que a permissão está ligada
+                lblAnexoDropArea.DragEnter += lblAnexoDropArea_DragEnter;
+                lblAnexoDropArea.DragDrop += lblAnexoDropArea_DragDrop;
+            }
 
             this.usuarioLogado = usuario;
             SetupPermissoes();
@@ -2152,7 +2163,6 @@ namespace SistemaLogin
 
         private void btnConversaEnviar_Click(object sender, EventArgs e)
         {
-            // 1. Verifica se tem um chamado aberto e se a mensagem não está vazia
             if (_chamadoAbertoAtualmente == null)
             {
                 MessageBox.Show("Erro: Nenhum chamado está aberto.");
@@ -2161,28 +2171,47 @@ namespace SistemaLogin
 
             string textoMensagem = txtConversaResposta.Text.Trim();
 
-            if (string.IsNullOrEmpty(textoMensagem))
+            // Verifica se tem texto OU anexos
+            if (string.IsNullOrEmpty(textoMensagem) && _listaAnexos.Count == 0)
             {
-                MessageBox.Show("Por favor, digite uma mensagem para enviar.");
+                MessageBox.Show("Por favor, digite uma mensagem ou anexe um arquivo.");
                 return;
+            }
+
+            // Se não digitou nada mas anexou, a mensagem é o nome do arquivo
+            if (string.IsNullOrEmpty(textoMensagem) && _listaAnexos.Count > 0)
+            {
+                textoMensagem = "Anexo(s) enviado(s).";
             }
 
             try
             {
-                // 2. Salva a mensagem no banco de dados
                 string autor = this.usuarioLogado.Nome;
-                Database.SalvarMensagem(_chamadoAbertoAtualmente.ID, autor, textoMensagem);
+                string role = this.usuarioLogado.Role;
 
-                // 3. Mostra a nova mensagem na tela NA HORA
-                // (Usando o mesmo método que você já tem!)
-                CriaCaixaDeMensagem(autor, "Mensagem", textoMensagem, DateTime.Now);
+                // 1. Salva a mensagem de TEXTO e pega o ID dela
+                int novaMensagemId = Database.SalvarMensagem(_chamadoAbertoAtualmente.ID, autor, textoMensagem, role);
 
-                // 4. Limpa a caixa de texto
-                txtConversaResposta.Text = "";
+                // 2. Faz o loop pelos arquivos e salva cada um
+                foreach (string caminhoArquivo in _listaAnexos)
+                {
+                    string nomeArquivo = Path.GetFileName(caminhoArquivo);
+                    byte[] dadosArquivo = File.ReadAllBytes(caminhoArquivo);
+
+                    Database.SalvarAnexo(novaMensagemId, nomeArquivo, dadosArquivo);
+                }
+
+                // 3. Mostra a nova mensagem na tela NA HORA
+                CriaCaixaDeMensagem(autor, role, textoMensagem, DateTime.Now);
+
+                // 4. Limpa tudo
+                txtConversaResposta.Text = "";
+                _listaAnexos.Clear();
+                AtualizarVisorDeAnexos();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erro ao salvar a mensagem: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Erro ao salvar a mensagem ou anexos: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -2282,5 +2311,75 @@ namespace SistemaLogin
             }
         }
 
+        private void lnkSelecionarArquivo_Click(object sender, EventArgs e)
+        {
+            using (OpenFileDialog ofd = new OpenFileDialog())
+            {
+                ofd.Multiselect = true; // Permite selecionar vários arquivos
+                ofd.Title = "Selecionar Anexos";
+                if (ofd.ShowDialog() == DialogResult.OK)
+                {
+                    // Adiciona os arquivos na nossa lista
+                    _listaAnexos.AddRange(ofd.FileNames);
+                    // Atualiza a tela para mostrar os arquivos
+                    AtualizarVisorDeAnexos();
+                }
+            }
+        }
+
+        private void lblAnexoDropArea_DragEnter(object sender, DragEventArgs e)
+        {
+
+        }
+
+        private void AtualizarVisorDeAnexos()
+        {
+            flpAnexos.Controls.Clear(); // Limpa os arquivos antigos
+
+            foreach (string caminhoCompleto in _listaAnexos)
+            {
+                // Cria um "card" para o anexo
+                Panel p = new Panel();
+                p.Height = 25;
+                p.AutoSize = true;
+                p.BackColor = Color.LightGray;
+                p.Margin = new Padding(3);
+
+                // Nome do arquivo
+                Label lblNome = new Label();
+                lblNome.Text = Path.GetFileName(caminhoCompleto);
+                lblNome.Dock = DockStyle.Left;
+                lblNome.AutoSize = true;
+                lblNome.Padding = new Padding(3);
+
+                // Botão de excluir "X"
+                Button btnDel = new Button();
+                btnDel.Text = "X";
+                btnDel.ForeColor = Color.Red;
+                btnDel.FlatStyle = FlatStyle.Flat;
+                btnDel.FlatAppearance.BorderSize = 0;
+                btnDel.Dock = DockStyle.Right;
+                btnDel.Width = 25;
+                btnDel.Tag = caminhoCompleto; // Salva o caminho do arquivo no botão
+                btnDel.Click += (s, e) => {
+                    _listaAnexos.Remove((string)btnDel.Tag); // Remove da lista
+                    AtualizarVisorDeAnexos(); // Atualiza a tela
+                };
+
+                p.Controls.Add(btnDel);
+                p.Controls.Add(lblNome);
+                flpAnexos.Controls.Add(p);
+            }
+        }
+
+        private void lblAnexoDropArea_DragDrop(object sender, DragEventArgs e)
+        {
+            // Pega a lista de caminhos dos arquivos que o usuário soltou
+            string[] arquivos = (string[])e.Data.GetData(DataFormats.FileDrop);
+
+            // Adiciona na lista de anexos e atualiza a tela
+            _listaAnexos.AddRange(arquivos);
+            AtualizarVisorDeAnexos();
+        }
     } // Fim da classe TelaPrincipal
 } // Fim do namespace
