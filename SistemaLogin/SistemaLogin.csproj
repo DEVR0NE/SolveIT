@@ -157,6 +157,7 @@
     <None Include="Resources\mais %281%29.png" />
     <None Include="Resources\mais %282%29.png" />
     <None Include="Resources\filtro.png" />
+    <None Include="Resources\lupa.png" />
     <Content Include="Resources\olho.png" />
     <None Include="Resources\olho1.png" />
   </ItemGroup>

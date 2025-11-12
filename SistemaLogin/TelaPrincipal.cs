@@ -42,7 +42,9 @@ namespace SistemaLogin
 
         // Adições/alterações para filtro da tela "Todos os Chamados"
         private List<Chamado> _todosChamadosCache = null;
+        private List<UsuarioListado> _todosUsuariosCache = null;
         private bool isTdsDataSelecionada = false;
+
 
         // --- ADIÇÃO PARA SEUS NOVOS FILTROS ---
         private bool isTdsDataConfiguracoesSelecionada = false;
@@ -58,12 +60,7 @@ namespace SistemaLogin
             {
                 lnkSelecionarArquivo.Click += lnkSelecionarArquivo_Click;
             }
-            if (lblAnexoDropArea != null)
-            {
-                lblAnexoDropArea.AllowDrop = true; // Garante que a permissão está ligada
-                lblAnexoDropArea.DragEnter += lblAnexoDropArea_DragEnter;
-                lblAnexoDropArea.DragDrop += lblAnexoDropArea_DragDrop;
-            }
+          
 
             this.usuarioLogado = usuario;
             SetupPermissoes();
@@ -130,20 +127,58 @@ namespace SistemaLogin
 
                 // 3. Mapeie as colunas da SUA NOVA tabela (Assumindo que os nomes no Designer são os mesmos)
                 //    Se os nomes das colunas forem diferentes (ex: "ColunIDConfig"), ajuste aqui.
-                if (dgvConfiguracoesTodosOsChamados.Columns["ColunID"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunID"].DataPropertyName = "ID";
-                if (dgvConfiguracoesTodosOsChamados.Columns["ColunTitulo"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunTitulo"].DataPropertyName = "Titulo";
-                if (dgvConfiguracoesTodosOsChamados.Columns["ColunPrioridade"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunPrioridade"].DataPropertyName = "Prioridade";
-                if (dgvConfiguracoesTodosOsChamados.Columns["ColunCategoria"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunCategoria"].DataPropertyName = "Categoria";
-                if (dgvConfiguracoesTodosOsChamados.Columns["ColunStatus"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunStatus"].DataPropertyName = "Status";
-                if (dgvConfiguracoesTodosOsChamados.Columns["ColunData"] != null)
+                string colID = "ColunID1";
+                string colTitulo = "ColunTitulo1";
+                string colPrioridade = "ColunPrioridade1";
+                string colCategoria = "ColunCategoria1";
+                string colStatus = "ColunStatus1";
+                string colData = "ColunData1";
+                string colEmpresa = "ColunNomeEmpresa1";
+                string colSolicitante = "ColunSolicitante1";
+                string colAtribuidoA = "colunAtribuidoA1";
+
+                // --- Início da Lógica de Mapeamento ---
+                if (dgvConfiguracoesTodosOsChamados.Columns[colID] != null) dgvConfiguracoesTodosOsChamados.Columns[colID].DataPropertyName = "ID";
+                if (dgvConfiguracoesTodosOsChamados.Columns[colTitulo] != null) dgvConfiguracoesTodosOsChamados.Columns[colTitulo].DataPropertyName = "Titulo";
+                if (dgvConfiguracoesTodosOsChamados.Columns[colPrioridade] != null) dgvConfiguracoesTodosOsChamados.Columns[colPrioridade].DataPropertyName = "Prioridade";
+                if (dgvConfiguracoesTodosOsChamados.Columns[colCategoria] != null) dgvConfiguracoesTodosOsChamados.Columns[colCategoria].DataPropertyName = "Categoria";
+                if (dgvConfiguracoesTodosOsChamados.Columns[colStatus] != null) dgvConfiguracoesTodosOsChamados.Columns[colStatus].DataPropertyName = "Status";
+                if (dgvConfiguracoesTodosOsChamados.Columns[colData] != null)
                 {
-                    dgvConfiguracoesTodosOsChamados.Columns["ColunData"].DataPropertyName = "Data";
-                    dgvConfiguracoesTodosOsChamados.Columns["ColunData"].DefaultCellStyle.Format = "dd/MM/yyyy";
+                    dgvConfiguracoesTodosOsChamados.Columns[colData].DataPropertyName = "Data";
+                    dgvConfiguracoesTodosOsChamados.Columns[colData].DefaultCellStyle.Format = "dd/MM/yyyy";
                 }
-                if (dgvConfiguracoesTodosOsChamados.Columns["ColunNomeEmpresa"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunNomeEmpresa"].DataPropertyName = "NomeEmpresa";
-                if (dgvConfiguracoesTodosOsChamados.Columns["ColunSolicitante"] != null) dgvConfiguracoesTodosOsChamados.Columns["ColunSolicitante"].DataPropertyName = "Solicitante";
-                if (dgvConfiguracoesTodosOsChamados.Columns["colunAtribuidoA"] != null) dgvConfiguracoesTodosOsChamados.Columns["colunAtribuidoA"].DataPropertyName = "AtribuidoA";
+                if (dgvConfiguracoesTodosOsChamados.Columns[colEmpresa] != null) dgvConfiguracoesTodosOsChamados.Columns[colEmpresa].DataPropertyName = "NomeEmpresa";
+                if (dgvConfiguracoesTodosOsChamados.Columns[colSolicitante] != null) dgvConfiguracoesTodosOsChamados.Columns[colSolicitante].DataPropertyName = "Solicitante";
+                if (dgvConfiguracoesTodosOsChamados.Columns[colAtribuidoA] != null) dgvConfiguracoesTodosOsChamados.Columns[colAtribuidoA].DataPropertyName = "AtribuidoA";
             }
+
+            if (dgvTodosOsUsuariosConf != null)
+            {
+                SetupGridStyles(dgvTodosOsUsuariosConf); // Reutiliza seu método de estilos
+                dgvTodosOsUsuariosConf.AutoGenerateColumns = false;
+
+                // Mapeia as colunas (use os nomes que você deu no Designer na Etapa 2)
+                if (dgvTodosOsUsuariosConf.Columns["colNomeUsuario"] != null) dgvTodosOsUsuariosConf.Columns["colNomeUsuario"].DataPropertyName = "Nome";
+                if (dgvTodosOsUsuariosConf.Columns["colEmailUsuario"] != null) dgvTodosOsUsuariosConf.Columns["colEmailUsuario"].DataPropertyName = "Email";
+                if (dgvTodosOsUsuariosConf.Columns["colTelefoneUsuario"] != null) dgvTodosOsUsuariosConf.Columns["colTelefoneUsuario"].DataPropertyName = "Telefone";
+                if (dgvTodosOsUsuariosConf.Columns["colEmpresaUsuario"] != null) dgvTodosOsUsuariosConf.Columns["colEmpresaUsuario"].DataPropertyName = "NomeEmpresa";
+                if (dgvTodosOsUsuariosConf.Columns["colStatusUsuario"] != null) dgvTodosOsUsuariosConf.Columns["colStatusUsuario"].DataPropertyName = "Status";
+
+                // Adicione o evento de pintura de célula para colorir o Status
+                dgvTodosOsUsuariosConf.CellPainting += dgvTodosOsUsuariosConf_CellPainting;
+            }
+
+            if (cmbFiltroStatusUsuario != null)
+            {
+                cmbFiltroStatusUsuario.Items.Clear();
+                cmbFiltroStatusUsuario.Items.Add("Todos"); // Opção para limpar o filtro
+                cmbFiltroStatusUsuario.Items.Add("Ativo");
+                cmbFiltroStatusUsuario.Items.Add("Inativo");
+                cmbFiltroStatusUsuario.SelectedIndex = 0; // Deixa "Todos" selecionado
+            }
+
+      
 
             // 4. Liga o evento do SEU NOVO campo de data
             if (TdsDataTimeConfiguracoes != null) TdsDataTimeConfiguracoes.ValueChanged += (s, e) => isTdsDataConfiguracoesSelecionada = true;
@@ -320,6 +355,8 @@ namespace SistemaLogin
             pnlTodosOsChamados.Visible = false;
             pnlConfiguracoes.Visible = false;
             pnlPerfil.Visible = false;
+            pnlEditarUsuarios.Visible = false;
+            if (pnlConversaUsuario != null) pnlConversaUsuario.Visible = false;
 
             // ### ADICIONE ESTA LINHA AQUI ###
             if (pnlConversaUsuario != null) pnlConversaUsuario.Visible = false;
@@ -1868,9 +1905,89 @@ namespace SistemaLogin
         //Jamille preencher essa tabela de todos os chamados na tela de Configurações
         private void CarregarTodosOsChamadosConfiguracoes()
         {
-            
+            try
+            {
+                // 1. Busca os dados do banco, exatamente como na outra tela
+                DataTable todosChamadosDT = Database.BuscarTodosOsChamados();
+                List<Chamado> todosOsChamados = Database.ConverterDataTableParaLista(todosChamadosDT);
+
+                // 2. Alimenta o cache. Isso é ESSENCIAL para os seus filtros funcionarem.
+                _todosChamadosCache = todosOsChamados ?? new List<Chamado>();
+
+                // 3. Vincula os dados à SUA NOVA GRELHA (a da tela de Configurações)
+                if (dgvConfiguracoesTodosOsChamados != null)
+                {
+                    // Usamos 'new List<Chamado>(_todosChamadosCache)' para garantir que 
+                    // a filtragem de uma grid não afete a outra.
+                    dgvConfiguracoesTodosOsChamados.DataSource = new List<Chamado>(_todosChamadosCache);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar a tabela em Configurações: " + ex.Message, "Erro Crítico", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
-        
+
+        private void CarregarTodosOsUsuarios()
+        {
+            try
+            {
+               
+                DataTable dtUsuarios = Database.BuscarTodosOsUsuarios();
+                List<UsuarioListado> lista = Database.ConverterDataTableParaListaDeUsuarios(dtUsuarios);
+                // Salva no cache para usarmos nos filtros depois
+                _todosUsuariosCache = lista ?? new List<UsuarioListado>();
+
+                // Exibe na nova tabela
+                dgvTodosOsUsuariosConf.DataSource = new List<UsuarioListado>(_todosUsuariosCache);
+            }
+            catch (Exception ex)
+            {
+                // Se der qualquer erro, TEMOS que ver esta mensagem
+                MessageBox.Show("ERRO PEGO NO CATCH: " + ex.Message);
+            }
+        }
+
+        private void AplicarFiltrosUsuarios()
+        {
+            // 1. Se o cache (nossa lista mestra) está vazio, não faz nada.
+            if (_todosUsuariosCache == null)
+            {
+                return;
+            }
+
+            // 2. Começa com a lista mestra completa
+            IEnumerable<UsuarioListado> query = _todosUsuariosCache;
+
+            // 3. Pega o texto da caixa de pesquisa
+            string searchText = txtPesquisarUsuario.Text.Trim().ToLower();
+
+            // 4. Pega o valor do ComboBox
+            string statusFiltro = cmbFiltroStatusUsuario.SelectedItem?.ToString();
+
+            // 5. Aplica o filtro de PESQUISA (se houver texto)
+            if (!string.IsNullOrEmpty(searchText))
+            {
+                query = query.Where(usuario =>
+                    (usuario.Nome != null && usuario.Nome.ToLower().Contains(searchText)) ||
+                    (usuario.Email != null && usuario.Email.ToLower().Contains(searchText)) ||
+                    (usuario.NomeEmpresa != null && usuario.NomeEmpresa.ToLower().Contains(searchText))
+                );
+            }
+
+            // 6. Aplica o filtro de STATUS (se "Todos" não estiver selecionado)
+            if (!string.IsNullOrEmpty(statusFiltro) && statusFiltro != "Todos")
+            {
+                // Aplica o filtro em cima da lista JÁ filtrada pela pesquisa
+                query = query.Where(usuario =>
+                    usuario.Status.Equals(statusFiltro, StringComparison.OrdinalIgnoreCase)
+                );
+            }
+
+            // 7. Atualiza a tabela com o resultado final
+            dgvTodosOsUsuariosConf.DataSource = query.ToList();
+        }
+
         private void lnkMostrarFiltros_Click(object sender, EventArgs e)
         {
             // Isso vai controlar o SEU NOVO painel de filtros da tela de Configurações
@@ -1990,10 +2107,11 @@ namespace SistemaLogin
 
             // ATENÇÃO: Verifique se o nome da sua coluna de prioridade no Designer é "ColunPrioridade".
             // Se for outro nome (ex: "ColunPrioridadeConfiguracoes"), troque o nome abaixo.
-            string nomeColunaPrioridade = "ColunPrioridade";
+            string nomeColunaPrioridade = "ColunPrioridade1";
 
             if (dgvConfiguracoesTodosOsChamados.Columns[e.ColumnIndex].Name == nomeColunaPrioridade)
             {
+                // O resto do seu código de pintura aqui está perfeito
                 e.Handled = true;
                 e.PaintBackground(e.CellBounds, true);
 
@@ -2030,7 +2148,54 @@ namespace SistemaLogin
                 TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, tagRect, corTexto, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
         }
-        
+
+        private void dgvTodosOsUsuariosConf_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+
+            // Verifica se é a coluna de Status
+            if (dgvTodosOsUsuariosConf.Columns[e.ColumnIndex].Name == "colStatusUsuario")
+            {
+                e.Handled = true;
+                e.PaintBackground(e.CellBounds, true);
+
+                if (e.Value == null) return;
+
+                string valor = e.Value.ToString();
+                Color corTag = Color.Transparent;
+                Color corTexto = Color.White;
+
+                // Define a cor
+                switch (valor.ToLower())
+                {
+                    case "ativo":
+                        corTag = Color.FromArgb(40, 167, 69); // Verde
+                        break;
+                    case "inativo":
+                        corTag = Color.FromArgb(108, 117, 125); // Cinza
+                        break;
+                    default:
+                        TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, e.CellBounds, e.CellStyle.ForeColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                        return;
+                }
+
+                // Desenha a tag
+                int tagWidth = 80;
+                int tagHeight = 22;
+                Rectangle tagRect = new Rectangle(
+                    e.CellBounds.X + (e.CellBounds.Width - tagWidth) / 2,
+                    e.CellBounds.Y + (e.CellBounds.Height - tagHeight) / 2,
+                    tagWidth,
+                    tagHeight);
+
+                using (Brush tagBrush = new SolidBrush(corTag))
+                {
+                    e.Graphics.FillRectangle(tagBrush, tagRect);
+                }
+                TextRenderer.DrawText(e.Graphics, valor, e.CellStyle.Font, tagRect, corTexto, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+        }
+
         private void dgvConfiguracoesTodosOsChamados_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
 
@@ -2381,5 +2546,79 @@ namespace SistemaLogin
             _listaAnexos.AddRange(arquivos);
             AtualizarVisorDeAnexos();
         }
+
+        private void btnEditarUsuarios_Click(object sender, EventArgs e)
+        {
+          
+            MostrarPainel(pnlEditarUsuarios);
+            CarregarTodosOsUsuarios();
+        }
+
+        private void comboBox1_SelectedIndexChanged_1(object sender, EventArgs e)
+        {
+            AplicarFiltrosUsuarios();
+        }
+
+        private void txtPesquisarUsuario_TextChanged(object sender, EventArgs e)
+        {
+            AplicarFiltrosUsuarios();
+        }
+
+        private void dgvTodosOsUsuariosConf_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            // Ignora cliques no cabeçalho (a linha -1)
+            if (e.RowIndex < 0) return;
+
+            // 1. Verifica se o clique foi na coluna de Status
+            //    (Use o nome da coluna que você criou no Designer)
+            if (dgvTodosOsUsuariosConf.Columns[e.ColumnIndex].Name == "colStatusUsuario")
+            {
+                // 2. Pega o objeto "UsuarioListado" inteiro da linha que foi clicada
+                UsuarioListado usuarioClicado = dgvTodosOsUsuariosConf.Rows[e.RowIndex].DataBoundItem as UsuarioListado;
+                if (usuarioClicado == null) return;
+
+                // 3. Decide qual será o novo status (o oposto do atual)
+                string statusAtual = usuarioClicado.Status;
+                string novoStatus = (statusAtual == "Ativo") ? "Inativo" : "Ativo";
+
+                // 4. Pede confirmação ao usuário
+                DialogResult confirma = MessageBox.Show(
+                    $"Você deseja alterar o status de '{usuarioClicado.Nome}' para '{novoStatus}'?",
+                    "Confirmar Alteração de Status",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question
+                );
+
+                // 5. Se o usuário clicar "Sim", faz a mágica
+                if (confirma == DialogResult.Yes)
+                {
+                    try
+                    {
+                        // 6. Salva a mudança no banco de dados
+                        Database.AtualizarStatusUsuario(usuarioClicado.ID, novoStatus);
+
+                        // 7. Atualiza o status na lista local (em cache)
+                        usuarioClicado.Status = novoStatus;
+
+                        // 8. Força a tabela a se redesenhar (para o CellPainting mudar a cor)
+                        dgvTodosOsUsuariosConf.Refresh();
+
+                        // 9. Aplica os filtros de novo (caso o usuário 
+                        //    esteja filtrando por "Ativo" e o usuário deva sumir)
+                        AplicarFiltrosUsuarios();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Erro ao atualizar o status: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+            }
+        }
+
+        private void txtPesquisarUsuarioo_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
     } // Fim da classe TelaPrincipal
 } // Fim do namespace

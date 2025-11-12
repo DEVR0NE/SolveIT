@@ -40,6 +40,15 @@ namespace SistemaLogin.Data
         public string Avaliacao { get; set; } // <-- NOVO
     }
 
+    public class UsuarioListado
+    {
+        public int ID { get; set; }
+        public string Nome { get; set; }
+        public string Email { get; set; }
+        public string Telefone { get; set; }
+        public string NomeEmpresa { get; set; }
+        public string Status { get; set; }
+    }
 
     internal class Database
     {
@@ -652,6 +661,72 @@ namespace SistemaLogin.Data
                 MessageBox.Show("Erro ao buscar profissionais: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return dataTable;
+        }
+
+        // Método para buscar TODOS os usuários para a lista
+        public static DataTable BuscarTodosOsUsuarios()
+        {
+            CriarTabelaUsuarios(); // Garante que a tabela (e a coluna Status) exista
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    // Note que estamos pegando o ID e o novo campo Status
+                    string sql = @"SELECT Id, Nome, Email, Telefone, NomeEmpresa, Status 
+                           FROM Usuarios 
+                           ORDER BY Nome ASC";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar todos os usuários: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        // Conversor para a nova classe UsuarioListado
+        public static List<UsuarioListado> ConverterDataTableParaListaDeUsuarios(DataTable dt)
+        {
+            List<UsuarioListado> listaUsuarios = new List<UsuarioListado>();
+            if (dt == null || dt.Rows.Count == 0)
+            {
+                return listaUsuarios;
+            }
+
+            foreach (DataRow row in dt.Rows)
+            {
+                UsuarioListado u = new UsuarioListado
+                {
+                    ID = Convert.ToInt32(row["Id"]),
+                    Nome = row["Nome"].ToString(),
+                    Email = row["Email"].ToString(),
+                    Telefone = row["Telefone"] == DBNull.Value ? "" : row["Telefone"].ToString(),
+                    NomeEmpresa = row["NomeEmpresa"] == DBNull.Value ? "" : row["NomeEmpresa"].ToString(),
+                    Status = row["Status"].ToString()
+                };
+                listaUsuarios.Add(u);
+            }
+            return listaUsuarios;
+        }
+
+        public static void AtualizarStatusUsuario(int idUsuario, string novoStatus)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = "UPDATE Usuarios SET Status = @NovoStatus WHERE Id = @IdUsuario";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@NovoStatus", novoStatus);
+                    comando.Parameters.AddWithValue("@IdUsuario", idUsuario);
+                    comando.ExecuteNonQuery();
+                }
+            }
         }
 
         // --- Métodos de Filtro ---
