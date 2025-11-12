@@ -12,6 +12,7 @@ namespace SistemaLogin.Data
 {
     public class UsuarioLogado
     {
+        public int ID { get; set; }
         public string Nome { get; set; }
         public string Role { get; set; }
         public string NomeEmpresa { get; set; }
@@ -206,6 +207,7 @@ namespace SistemaLogin.Data
                             {
                                 return new UsuarioLogado
                                 {
+                                    ID = Convert.ToInt32(reader["Id"]),
                                     Nome = reader["Nome"].ToString(),
                                     Role = reader["Role"].ToString(),
                                     NomeEmpresa = reader["NomeEmpresa"] == DBNull.Value ? "" : reader["NomeEmpresa"].ToString(),
@@ -318,27 +320,25 @@ namespace SistemaLogin.Data
             }
         }
 
-        public static void AbrirChamado(string titulo, string solicitante, string prioridade, string categoria, string emailContato, string descricao, string nomeEmpresa)
+        public static int AbrirChamado(string titulo, string solicitante, string prioridade, string categoria, string emailContato, string descricao, string nomeEmpresa)
         {
             CriarTabelaChamados();
             using (var conexao = GetConnection())
             {
                 conexao.Open();
-                string sql = @"INSERT INTO Chamados 
-                                (Titulo, Solicitante, Prioridade, Categoria, Descricao, Status, DataCriacao, NomeEmpresa) 
-                               VALUES 
-                                (@Titulo, @Solicitante, @Prioridade, @Categoria, @Descricao, @Status, @DataCriacao, @NomeEmpresa)";
-                using (var comando = new SqlCommand(sql, conexao))
+                // ### CORREÇÃO: Adicionado 'SELECT SCOPE_IDENTITY()' ###
+                string sql = @"INSERT INTO Chamados 
+                                (Titulo, Solicitante, Prioridade, Categoria, Descricao, Status, DataCriacao, NomeEmpresa) 
+                               VALUES 
+                                (@Titulo, @Solicitante, @Prioridade, @Categoria, @Descricao, @Status, @DataCriacao, @NomeEmpresa);
+                               SELECT SCOPE_IDENTITY();"; // Pega o último ID inserido
+                using (var comando = new SqlCommand(sql, conexao))
                 {
-                    comando.Parameters.AddWithValue("@Titulo", titulo);
-                    comando.Parameters.AddWithValue("@Solicitante", solicitante);
-                    comando.Parameters.AddWithValue("@Prioridade", prioridade);
-                    comando.Parameters.AddWithValue("@Categoria", categoria);
-                    comando.Parameters.AddWithValue("@Descricao", descricao);
-                    comando.Parameters.AddWithValue("@Status", "Aberto");
-                    comando.Parameters.AddWithValue("@DataCriacao", DateTime.Now);
-                    comando.Parameters.AddWithValue("@NomeEmpresa", nomeEmpresa);
-                    comando.ExecuteNonQuery();
+                    // ... (todos os seus 'comando.Parameters.AddWithValue'...)
+
+                    // ### CORREÇÃO: Mude de ExecuteNonQuery para ExecuteScalar ###
+                    object result = comando.ExecuteScalar();
+                    return Convert.ToInt32(result);
                 }
             }
         }
@@ -580,6 +580,7 @@ namespace SistemaLogin.Data
                         {
                             return new UsuarioLogado
                             {
+                                ID = Convert.ToInt32(reader["Id"]),
                                 Nome = reader["Nome"].ToString(),
                                 Role = reader["Role"].ToString(),
                                 NomeEmpresa = reader["NomeEmpresa"] == DBNull.Value ? "" : reader["NomeEmpresa"].ToString(),
@@ -1085,6 +1086,188 @@ namespace SistemaLogin.Data
                 }
             }
         }
+        public class Notificacao
+        {
+            public int Id { get; set; }
+            public int UsuarioIdPara { get; set; } // O ID do usuário que VAI VER a notificação
+            public string Mensagem { get; set; }
+            public bool Lida { get; set; }
+            public DateTime DataCriacao { get; set; }
+            public int? IdChamado { get; set; } // (Opcional) Para onde o clique vai levar
+        }
 
+
+        public static void CriarTabelaNotificacoes()
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = @"
+                IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Notificacoes' AND xtype='U')
+                CREATE TABLE Notificacoes (
+                    Id INT IDENTITY(1,1) PRIMARY KEY,
+                    UsuarioIdPara INT NOT NULL,
+                    Mensagem NVARCHAR(500) NOT NULL,
+                    Lida BIT NOT NULL DEFAULT 0,
+                    DataCriacao DATETIME NOT NULL DEFAULT GETDATE(),
+                    IdChamado INT NULL,
+                    FOREIGN KEY (UsuarioIdPara) REFERENCES Usuarios(Id) ON DELETE CASCADE,
+                    FOREIGN KEY (IdChamado) REFERENCES Chamados(Id) ON DELETE CASCADE
+                );";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 2. Insere uma nova notificação no banco
+        /// </summary>
+        public static void CriarNotificacao(int usuarioIdPara, string mensagem, int? idChamado)
+        {
+            // Garante que a tabela exista antes de tentar inserir
+            CriarTabelaNotificacoes();
+
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = @"INSERT INTO Notificacoes (UsuarioIdPara, Mensagem, Lida, DataCriacao, IdChamado) 
+                               VALUES (@UsuarioIdPara, @Mensagem, 0, @DataCriacao, @IdChamado)";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@UsuarioIdPara", usuarioIdPara);
+                    comando.Parameters.AddWithValue("@Mensagem", mensagem);
+                    comando.Parameters.AddWithValue("@DataCriacao", DateTime.Now);
+                    // Lida com o IdChamado que pode ser nulo
+                    comando.Parameters.AddWithValue("@IdChamado", (object)idChamado ?? DBNull.Value);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 3. Busca as notificações AINDA NÃO LIDAS de um usuário
+        /// </summary>
+        public static DataTable BuscarNotificacoesNaoLidas(int usuarioIdPara)
+        {
+            CriarTabelaNotificacoes(); // Garante que a tabela exista
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    // Pega as mais novas primeiro
+                    string sql = "SELECT * FROM Notificacoes WHERE UsuarioIdPara = @UsuarioIdPara AND Lida = 0 ORDER BY DataCriacao DESC";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.SelectCommand.Parameters.AddWithValue("@UsuarioIdPara", usuarioIdPara);
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar notificações: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
+
+        /// <summary>
+        /// 4. Marca todas as notificações de um usuário como 'Lidas'
+        /// </summary>
+        public static void MarcarNotificacoesComoLidas(int usuarioIdPara)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                // Atualiza apenas as que ainda não foram lidas
+                string sql = "UPDATE Notificacoes SET Lida = 1 WHERE UsuarioIdPara = @UsuarioIdPara AND Lida = 0";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@UsuarioIdPara", usuarioIdPara);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+        /// <summary>
+        /// Busca o ID de um usuário com base no seu nome completo.
+        /// </summary>
+        public static int BuscarIdUsuarioPorNome(string nome)
+        {
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    conexao.Open();
+                    string sql = "SELECT Id FROM Usuarios WHERE Nome = @Nome";
+                    using (var comando = new SqlCommand(sql, conexao))
+                    {
+                        comando.Parameters.AddWithValue("@Nome", nome);
+                        object result = comando.ExecuteScalar();
+                        if (result != null)
+                        {
+                            return Convert.ToInt32(result);
+                        }
+                    }
+                }
+            }
+            catch { /* Ignora erro */ }
+            return -1; // Retorna -1 se não encontrar
+        }
+
+        /// <summary>
+        /// Busca uma lista de IDs de todos os Admins e Agentes.
+        /// </summary>
+        public static List<int> BuscarIdsDeProfissionais() // (Admins e Agentes)
+        {
+            List<int> ids = new List<int>();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    conexao.Open();
+                    string sql = "SELECT Id FROM Usuarios WHERE Role = 'admin' OR Role = 'adm' OR Role = 'agente'";
+                    using (var comando = new SqlCommand(sql, conexao))
+                    {
+                        using (var reader = comando.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                ids.Add(Convert.ToInt32(reader["Id"]));
+                            }
+                        }
+                    }
+                }
+            }
+            catch { /* Ignora erro */ }
+            return ids;
+        }
+        /// <summary>
+        /// Busca TODAS as notificações de um usuário (lidas e não lidas)
+        /// </summary>
+        public static DataTable BuscarTodasNotificacoes(int usuarioIdPara)
+        {
+            CriarTabelaNotificacoes(); // Garante que a tabela exista
+            DataTable dataTable = new DataTable();
+            try
+            {
+                using (var conexao = GetConnection())
+                {
+                    // A única mudança é remover o "AND Lida = 0"
+                    string sql = "SELECT * FROM Notificacoes WHERE UsuarioIdPara = @UsuarioIdPara ORDER BY DataCriacao DESC";
+                    using (var adapter = new SqlDataAdapter(sql, conexao))
+                    {
+                        adapter.SelectCommand.Parameters.AddWithValue("@UsuarioIdPara", usuarioIdPara);
+                        adapter.Fill(dataTable);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao buscar notificações: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return dataTable;
+        }
     }
 }
