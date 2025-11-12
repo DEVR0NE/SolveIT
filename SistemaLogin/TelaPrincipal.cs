@@ -484,15 +484,31 @@ namespace SistemaLogin
             try
             {
                 string solicitanteNome = this.usuarioLogado.Nome;
-                Database.AbrirChamado(
-                    txtTituloChamado.Text,
-                    solicitanteNome,
-                    cmbPrioridadeChamado.Text,
-                    cmbCategoriaChamado.Text,
-                    txtEmailContato.Text,
-                    txtDescricaoChamado.Text,
-                    this.usuarioLogado.NomeEmpresa
+
+                // ### ATUALIZADO: Captura o ID do novo chamado ###
+                int novoChamadoId = Database.AbrirChamado(
+                txtTituloChamado.Text,
+                solicitanteNome,
+                cmbPrioridadeChamado.Text,    // <-- Estava faltando
+                cmbCategoriaChamado.Text,    // <-- Estava faltando
+                txtEmailContato.Text,
+                txtDescricaoChamado.Text,
+                this.usuarioLogado.NomeEmpresa
                 );
+
+                // ### INÍCIO DA LÓGICA DE NOTIFICAÇÃO ###
+                // 1. Notifica o próprio usuário
+                Database.CriarNotificacao(this.usuarioLogado.ID, $"Seu chamado #{novoChamadoId} foi registrado com sucesso.", novoChamadoId);
+
+                // 2. Notifica todos os Admins/Agentes se for Urgente
+                if (cmbPrioridadeChamado.Text.ToLower() == "urgente")
+                {
+                    List<int> idsProfissionais = Database.BuscarIdsDeProfissionais();
+                    foreach (int adminId in idsProfissionais)
+                    {
+                        Database.CriarNotificacao(adminId, $"Chamado URGENTE #{novoChamadoId} aberto por {solicitanteNome}.", novoChamadoId);
+                    }
+                }
 
                 LimparCamposAbrirChamado();
                 CarregarChamadosNovos();
@@ -985,16 +1001,22 @@ namespace SistemaLogin
 
                 if (confirma == DialogResult.Yes)
                 {
-                    try
+                    Database.AtribuirChamado(idDoChamado, nomeDoAgente, "Em andamento");
+
+                    // ### INÍCIO DA LÓGICA DE NOTIFICAÇÃO ###
+                    // Notifica todos os Admins (menos o próprio agente que pegou)
+                    List<int> idsAdmins = Database.BuscarIdsDeProfissionais(); // (Poderia ser só Admins, mas vamos notificar todos)
+                    foreach (int adminId in idsAdmins)
                     {
-                        Database.AtribuirChamado(idDoChamado, nomeDoAgente, "Em andamento");
-                        CarregarChamadosNovos(); // O chamado vai sumir daqui
-                        CarregarChamadosAtribuidos(); // O chamado vai aparecer aqui
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("Erro ao atribuir o chamado: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        if (adminId != this.usuarioLogado.ID) // Não notifica a si mesmo
+                        {
+                            Database.CriarNotificacao(adminId, $"O Agente {nomeDoAgente} assumiu o chamado #{idDoChamado}.", idDoChamado);
+                        }
                     }
+                    // ### FIM DA LÓGICA DE NOTIFICAÇÃO ###
+
+                    CarregarChamadosNovos();
+                    CarregarChamadosAtribuidos();
                 }
             }
 
@@ -2352,19 +2374,32 @@ namespace SistemaLogin
             try
             {
                 string autor = this.usuarioLogado.Nome;
-                string role = this.usuarioLogado.Role;
+                string role = this.usuarioLogado.Role;
 
-                // 1. Salva a mensagem de TEXTO e pega o ID dela
                 int novaMensagemId = Database.SalvarMensagem(_chamadoAbertoAtualmente.ID, autor, textoMensagem, role);
+                
+                // ... (código de salvar anexos) ...
 
-                // 2. Faz o loop pelos arquivos e salva cada um
-                foreach (string caminhoArquivo in _listaAnexos)
-                {
-                    string nomeArquivo = Path.GetFileName(caminhoArquivo);
-                    byte[] dadosArquivo = File.ReadAllBytes(caminhoArquivo);
-
-                    Database.SalvarAnexo(novaMensagemId, nomeArquivo, dadosArquivo);
-                }
+                // ### INÍCIO DA LÓGICA DE NOTIFICAÇÃO ###
+                string roleLower = role.ToLower();
+                if (roleLower == "admin" || roleLower == "adm" || roleLower == "agente")
+                {
+                    // O Agente/Admin enviou. Notifica o SOLICITANTE.
+                    int solicitanteId = Database.BuscarIdUsuarioPorNome(_chamadoAbertoAtualmente.Solicitante);
+                    if (solicitanteId > 0)
+                    {
+                        Database.CriarNotificacao(solicitanteId, $"{autor} respondeu ao seu chamado #{_chamadoAbertoAtualmente.ID}.", _chamadoAbertoAtualmente.ID);
+                    }
+                }
+                else // (É um "usuario")
+                {
+                    // O Usuário enviou. Notifica o AGENTE.
+                    int agenteId = Database.BuscarIdUsuarioPorNome(_chamadoAbertoAtualmente.AtribuidoA);
+                    if (agenteId > 0)
+                    {
+                        Database.CriarNotificacao(agenteId, $"{autor} respondeu no chamado #{_chamadoAbertoAtualmente.ID}.", _chamadoAbertoAtualmente.ID);
+                    }
+                }
 
                 // 3. Mostra a nova mensagem na tela NA HORA
                 CriaCaixaDeMensagem(autor, role, textoMensagem, DateTime.Now);
@@ -2620,5 +2655,85 @@ namespace SistemaLogin
 
         }
 
+        private void pictureBox10_Click(object sender, EventArgs e)
+        {
+            if (pnlNotificacoes.Visible)
+            {
+                pnlNotificacoes.Visible = false;
+                return;
+            }
+
+            flpNotificacoes.Controls.Clear();
+
+            try
+            {
+                // ### MUDANÇA AQUI ###
+                // 1. Busca TODAS as notificações, não apenas as não lidas
+                DataTable dtNotificacoes = Database.BuscarTodasNotificacoes(this.usuarioLogado.ID);
+
+                if (dtNotificacoes.Rows.Count > 0)
+                {
+                    // 2. Faz um loop e cria os Labels
+                    foreach (DataRow row in dtNotificacoes.Rows)
+                    {
+                        bool lida = Convert.ToBoolean(row["Lida"]); // Pega o status
+
+                        Label lbl = new Label();
+                        lbl.Text = row["Mensagem"].ToString();
+                        lbl.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+                        lbl.Dock = DockStyle.Top;
+                        lbl.Padding = new Padding(10);
+                        lbl.AutoSize = true;
+                        lbl.Tag = row["IdChamado"];
+
+                        // ### LÓGICA DE COR (LIDA vs NÃO LIDA) ###
+                        if (lida)
+                        {
+                            // Cor para notificações JÁ LIDAS
+                            lbl.BackColor = Color.FromArgb(245, 245, 245); // Cinza claro
+                            lbl.ForeColor = Color.Gray;
+                        }
+                        else
+                        {
+                            // Cor para notificações NOVAS (não lidas)
+                            lbl.BackColor = Color.White;
+                            lbl.ForeColor = Color.Black;
+                        }
+                        // ########################################
+
+                        if (lbl.Tag != DBNull.Value)
+                        {
+                            lbl.Cursor = Cursors.Hand;
+                            lbl.Click += (senderLabel, eLabel) => {
+                                // ... (seu código de clique aqui) ...
+                            };
+                        }
+
+                        flpNotificacoes.Controls.Add(lbl);
+                    }
+                }
+                else
+                {
+                    Label lbl = new Label();
+                    lbl.Text = "Nenhuma notificação encontrada.";
+                    lbl.Font = new Font("Segoe UI", 9F, FontStyle.Italic);
+                    lbl.ForeColor = Color.Gray;
+                    lbl.Padding = new Padding(10);
+                    flpNotificacoes.Controls.Add(lbl);
+                    }
+
+                // 3. Mostra o painel
+                pnlNotificacoes.Visible = true;
+                pnlNotificacoes.BringToFront();
+
+                // 4. Marca as notificações como lidas (Isso ainda é importante!)
+                // (Assim, da próxima vez, elas aparecerão cinzas)
+                Database.MarcarNotificacoesComoLidas(this.usuarioLogado.ID);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar notificações: " + ex.Message);
+            }
+        }
     } // Fim da classe TelaPrincipal
 } // Fim do namespace

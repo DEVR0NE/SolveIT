@@ -269,8 +269,6 @@
             this.pictureBox3 = new System.Windows.Forms.PictureBox();
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
             this.pictureBox5 = new System.Windows.Forms.PictureBox();
-            this.btnConfiguracoes = new RoundedButton();
-            this.btnAbrirChamado = new RoundedButton();
             this.panel1 = new System.Windows.Forms.Panel();
             this.label3 = new System.Windows.Forms.Label();
             this.lblBoasVindas = new System.Windows.Forms.Label();
@@ -297,12 +295,16 @@
             this.flpAnexos = new System.Windows.Forms.FlowLayoutPanel();
             this.lblAnexoPlaceholder = new System.Windows.Forms.Label();
             this.lnkSelecionarArquivo = new System.Windows.Forms.LinkLabel();
-            this.btnConversaEncerrarChamado = new RoundedButton();
-            this.btnConversaCancelarChamado = new RoundedButton();
-            this.btnConversaEnviar = new RoundedButton();
             this.txtConversaResposta = new System.Windows.Forms.TextBox();
             this.lblResposta = new System.Windows.Forms.Label();
             this.slaTimer = new System.Windows.Forms.Timer(this.components);
+            this.pnlNotificacoes = new System.Windows.Forms.Panel();
+            this.flpNotificacoes = new System.Windows.Forms.FlowLayoutPanel();
+            this.btnConfiguracoes = new RoundedButton();
+            this.btnAbrirChamado = new RoundedButton();
+            this.btnConversaEncerrarChamado = new RoundedButton();
+            this.btnConversaCancelarChamado = new RoundedButton();
+            this.btnConversaEnviar = new RoundedButton();
             this.pnlDashboard.SuspendLayout();
             this.pnlFiltrosEncerrados.SuspendLayout();
             this.pnlFiltros.SuspendLayout();
@@ -354,6 +356,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox15)).BeginInit();
             this.pnlConversaResponder.SuspendLayout();
             this.flpAnexos.SuspendLayout();
+            this.pnlNotificacoes.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlDashboard
@@ -3089,6 +3092,7 @@
             this.pictureBox10.TabIndex = 46;
             this.pictureBox10.TabStop = false;
             this.toolTip1.SetToolTip(this.pictureBox10, "Ver notificações e alertas.");
+            this.pictureBox10.Click += new System.EventHandler(this.pictureBox10_Click);
             // 
             // pictureBox2
             // 
@@ -3147,42 +3151,6 @@
             this.pictureBox5.TabStop = false;
             this.toolTip1.SetToolTip(this.pictureBox5, "Ver seu perfil ou sair da conta.");
             this.pictureBox5.Click += new System.EventHandler(this.pictureBox5_Click);
-            // 
-            // btnConfiguracoes
-            // 
-            this.btnConfiguracoes.BackColor = System.Drawing.SystemColors.Highlight;
-            this.btnConfiguracoes.CornerRadius = 20;
-            this.btnConfiguracoes.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnConfiguracoes.FlatAppearance.BorderColor = System.Drawing.Color.White;
-            this.btnConfiguracoes.FlatAppearance.BorderSize = 3;
-            this.btnConfiguracoes.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnConfiguracoes.ForeColor = System.Drawing.Color.White;
-            this.btnConfiguracoes.Location = new System.Drawing.Point(1035, 9);
-            this.btnConfiguracoes.Name = "btnConfiguracoes";
-            this.btnConfiguracoes.Size = new System.Drawing.Size(163, 37);
-            this.btnConfiguracoes.TabIndex = 38;
-            this.btnConfiguracoes.Text = "    Configurações";
-            this.toolTip1.SetToolTip(this.btnConfiguracoes, "Acessar as configurações do sistema.");
-            this.btnConfiguracoes.UseVisualStyleBackColor = false;
-            this.btnConfiguracoes.Click += new System.EventHandler(this.btnConfiguracoes_Click);
-            // 
-            // btnAbrirChamado
-            // 
-            this.btnAbrirChamado.BackColor = System.Drawing.SystemColors.Highlight;
-            this.btnAbrirChamado.CornerRadius = 20;
-            this.btnAbrirChamado.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnAbrirChamado.FlatAppearance.BorderColor = System.Drawing.Color.White;
-            this.btnAbrirChamado.FlatAppearance.BorderSize = 3;
-            this.btnAbrirChamado.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnAbrirChamado.ForeColor = System.Drawing.Color.White;
-            this.btnAbrirChamado.Location = new System.Drawing.Point(1216, 9);
-            this.btnAbrirChamado.Name = "btnAbrirChamado";
-            this.btnAbrirChamado.Size = new System.Drawing.Size(173, 37);
-            this.btnAbrirChamado.TabIndex = 40;
-            this.btnAbrirChamado.Text = "    Abrir Chamado";
-            this.toolTip1.SetToolTip(this.btnAbrirChamado, "Criar uma nova solicitação de suporte.");
-            this.btnAbrirChamado.UseVisualStyleBackColor = false;
-            this.btnAbrirChamado.Click += new System.EventHandler(this.btnAbrirChamado_Click);
             // 
             // panel1
             // 
@@ -3466,7 +3434,7 @@
             this.pnlConversaResponder.Location = new System.Drawing.Point(0, 732);
             this.pnlConversaResponder.MaximumSize = new System.Drawing.Size(0, 250);
             this.pnlConversaResponder.Name = "pnlConversaResponder";
-            this.pnlConversaResponder.Size = new System.Drawing.Size(1919, 250);
+            this.pnlConversaResponder.Size = new System.Drawing.Size(0, 250);
             this.pnlConversaResponder.TabIndex = 2;
             // 
             // flpAnexos
@@ -3501,6 +3469,90 @@
             this.lnkSelecionarArquivo.TabStop = true;
             this.lnkSelecionarArquivo.Text = "selecione";
             this.lnkSelecionarArquivo.Click += new System.EventHandler(this.lnkSelecionarArquivo_Click);
+            // 
+            // txtConversaResposta
+            // 
+            this.txtConversaResposta.BackColor = System.Drawing.Color.White;
+            this.txtConversaResposta.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.txtConversaResposta.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtConversaResposta.Location = new System.Drawing.Point(172, 42);
+            this.txtConversaResposta.Multiline = true;
+            this.txtConversaResposta.Name = "txtConversaResposta";
+            this.txtConversaResposta.Size = new System.Drawing.Size(1645, 136);
+            this.txtConversaResposta.TabIndex = 6;
+            // 
+            // lblResposta
+            // 
+            this.lblResposta.AutoSize = true;
+            this.lblResposta.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblResposta.Location = new System.Drawing.Point(167, 13);
+            this.lblResposta.Name = "lblResposta";
+            this.lblResposta.Size = new System.Drawing.Size(86, 25);
+            this.lblResposta.TabIndex = 5;
+            this.lblResposta.Text = "Resposta";
+            // 
+            // slaTimer
+            // 
+            this.slaTimer.Interval = 1000;
+            this.slaTimer.Tick += new System.EventHandler(this.slaTimer_Tick);
+            // 
+            // pnlNotificacoes
+            // 
+            this.pnlNotificacoes.BackColor = System.Drawing.Color.White;
+            this.pnlNotificacoes.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlNotificacoes.Controls.Add(this.flpNotificacoes);
+            this.pnlNotificacoes.Location = new System.Drawing.Point(1430, 53);
+            this.pnlNotificacoes.Name = "pnlNotificacoes";
+            this.pnlNotificacoes.Size = new System.Drawing.Size(405, 551);
+            this.pnlNotificacoes.TabIndex = 39;
+            this.pnlNotificacoes.Visible = false;
+            // 
+            // flpNotificacoes
+            // 
+            this.flpNotificacoes.AutoScroll = true;
+            this.flpNotificacoes.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.flpNotificacoes.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
+            this.flpNotificacoes.Location = new System.Drawing.Point(0, 0);
+            this.flpNotificacoes.Name = "flpNotificacoes";
+            this.flpNotificacoes.Size = new System.Drawing.Size(403, 549);
+            this.flpNotificacoes.TabIndex = 0;
+            this.flpNotificacoes.WrapContents = false;
+            // 
+            // btnConfiguracoes
+            // 
+            this.btnConfiguracoes.BackColor = System.Drawing.SystemColors.Highlight;
+            this.btnConfiguracoes.CornerRadius = 20;
+            this.btnConfiguracoes.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnConfiguracoes.FlatAppearance.BorderColor = System.Drawing.Color.White;
+            this.btnConfiguracoes.FlatAppearance.BorderSize = 3;
+            this.btnConfiguracoes.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnConfiguracoes.ForeColor = System.Drawing.Color.White;
+            this.btnConfiguracoes.Location = new System.Drawing.Point(1035, 9);
+            this.btnConfiguracoes.Name = "btnConfiguracoes";
+            this.btnConfiguracoes.Size = new System.Drawing.Size(163, 37);
+            this.btnConfiguracoes.TabIndex = 38;
+            this.btnConfiguracoes.Text = "    Configurações";
+            this.toolTip1.SetToolTip(this.btnConfiguracoes, "Acessar as configurações do sistema.");
+            this.btnConfiguracoes.UseVisualStyleBackColor = false;
+            this.btnConfiguracoes.Click += new System.EventHandler(this.btnConfiguracoes_Click);
+            // 
+            // btnAbrirChamado
+            // 
+            this.btnAbrirChamado.BackColor = System.Drawing.SystemColors.Highlight;
+            this.btnAbrirChamado.CornerRadius = 20;
+            this.btnAbrirChamado.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnAbrirChamado.FlatAppearance.BorderColor = System.Drawing.Color.White;
+            this.btnAbrirChamado.FlatAppearance.BorderSize = 3;
+            this.btnAbrirChamado.Font = new System.Drawing.Font("Nirmala UI", 12.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnAbrirChamado.ForeColor = System.Drawing.Color.White;
+            this.btnAbrirChamado.Location = new System.Drawing.Point(1216, 9);
+            this.btnAbrirChamado.Name = "btnAbrirChamado";
+            this.btnAbrirChamado.Size = new System.Drawing.Size(173, 37);
+            this.btnAbrirChamado.TabIndex = 40;
+            this.btnAbrirChamado.Text = "    Abrir Chamado";
+            this.toolTip1.SetToolTip(this.btnAbrirChamado, "Criar uma nova solicitação de suporte.");
+            this.btnAbrirChamado.UseVisualStyleBackColor = false;
+            this.btnAbrirChamado.Click += new System.EventHandler(this.btnAbrirChamado_Click);
             // 
             // btnConversaEncerrarChamado
             // 
@@ -3544,42 +3596,17 @@
             this.btnConversaEnviar.UseVisualStyleBackColor = false;
             this.btnConversaEnviar.Click += new System.EventHandler(this.btnConversaEnviar_Click);
             // 
-            // txtConversaResposta
-            // 
-            this.txtConversaResposta.BackColor = System.Drawing.Color.White;
-            this.txtConversaResposta.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.txtConversaResposta.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.txtConversaResposta.Location = new System.Drawing.Point(172, 42);
-            this.txtConversaResposta.Multiline = true;
-            this.txtConversaResposta.Name = "txtConversaResposta";
-            this.txtConversaResposta.Size = new System.Drawing.Size(1645, 136);
-            this.txtConversaResposta.TabIndex = 6;
-            // 
-            // lblResposta
-            // 
-            this.lblResposta.AutoSize = true;
-            this.lblResposta.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblResposta.Location = new System.Drawing.Point(167, 13);
-            this.lblResposta.Name = "lblResposta";
-            this.lblResposta.Size = new System.Drawing.Size(86, 25);
-            this.lblResposta.TabIndex = 5;
-            this.lblResposta.Text = "Resposta";
-            // 
-            // slaTimer
-            // 
-            this.slaTimer.Interval = 1000;
-            this.slaTimer.Tick += new System.EventHandler(this.slaTimer_Tick);
-            // 
             // TelaPrincipal
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1919, 982);
+            this.Controls.Add(this.pnlNotificacoes);
             this.Controls.Add(this.pnlHeader);
+            this.Controls.Add(this.pnlDashboard);
             this.Controls.Add(this.pnlEditarUsuarios);
             this.Controls.Add(this.pnlConfiguracoes);
             this.Controls.Add(this.pnlConversaUsuario);
-            this.Controls.Add(this.pnlDashboard);
             this.Controls.Add(this.pnlTodosOsChamados);
             this.Controls.Add(this.pnlAbrirChamado);
             this.Controls.Add(this.pnlRelatorios);
@@ -3662,6 +3689,7 @@
             this.pnlConversaResponder.PerformLayout();
             this.flpAnexos.ResumeLayout(false);
             this.flpAnexos.PerformLayout();
+            this.pnlNotificacoes.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -3934,6 +3962,8 @@
         private System.Windows.Forms.Label label41;
         private System.Windows.Forms.PictureBox picIconePesquisa;
         private System.Windows.Forms.TextBox txtPesquisarUsuarioo;
+        private System.Windows.Forms.Panel pnlNotificacoes;
+        private System.Windows.Forms.FlowLayoutPanel flpNotificacoes;
 
         // [CORREÇÃO]: Removi todas as variáveis "fantasmas" daqui, como 'lblEncerrados', 'chtResumoStatus', etc.
     }
