@@ -18,6 +18,7 @@ namespace SistemaLogin
     public partial class TelaPrincipal : Form
     {
         private UsuarioLogado usuarioLogado;
+        private int _idChamadoParaEditar = -1; 
         private byte[] novaFotoPerfil = null;
         private int _idChamadoParaAtribuir = -1;
         private bool isDataFiltroSelecionada = false;
@@ -356,6 +357,7 @@ namespace SistemaLogin
             pnlConfiguracoes.Visible = false;
             pnlPerfil.Visible = false;
             pnlEditarUsuarios.Visible = false;
+            pnlEditarChamados.Visible = false; 
             if (pnlConversaUsuario != null) pnlConversaUsuario.Visible = false;
 
             // ### ADICIONE ESTA LINHA AQUI ###
@@ -2171,6 +2173,42 @@ namespace SistemaLogin
             }
         }
 
+        private void CarregarDadosParaEdicao(Chamado chamado)
+        {
+            // 1. Preenche os campos simples
+            lblEditarChamadoTituloID.Text = "Editar Chamado (ID " + chamado.ID.ToString("D3") + ")"; // Formata com zeros (ID 005)
+            txtEditarTitulo.Text = chamado.Titulo;
+            txtEditarSolicitante.Text = chamado.Solicitante;
+            txtEditarEmail.Text = chamado.EmailContato;
+            txtEditarDescricao.Text = chamado.Descricao;
+            cmbEditarPrioridade.Text = chamado.Prioridade;
+            cmbEditarCategoria.Text = chamado.Categoria;
+
+            // 2. Preenche o ComboBox "Quem Atuou"
+            try
+            {
+                // Reutiliza o método que você já tem (usado no painel Atribuir)
+                DataTable dtProfissionais = Database.BuscarProfissionais();
+                cmbEditarQuemAtuou.DataSource = dtProfissionais;
+                cmbEditarQuemAtuou.DisplayMember = "Nome";
+                cmbEditarQuemAtuou.ValueMember = "Nome";
+
+                // Seleciona o agente que já está no chamado
+                cmbEditarQuemAtuou.Text = chamado.AtribuidoA;
+                if (string.IsNullOrEmpty(cmbEditarQuemAtuou.Text))
+                {
+                    cmbEditarQuemAtuou.SelectedIndex = -1; // Limpa se for "Não Atribuído"
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar lista de profissionais: " + ex.Message);
+            }
+
+            // 3. Mostra o painel
+            MostrarPainel(pnlEditarChamados);
+        }
+
         private void dgvTodosOsUsuariosConf_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0) return;
@@ -2582,13 +2620,6 @@ namespace SistemaLogin
             AtualizarVisorDeAnexos();
         }
 
-        private void btnEditarUsuarios_Click(object sender, EventArgs e)
-        {
-          
-            MostrarPainel(pnlEditarUsuarios);
-            CarregarTodosOsUsuarios();
-        }
-
         private void comboBox1_SelectedIndexChanged_1(object sender, EventArgs e)
         {
             AplicarFiltrosUsuarios();
@@ -2734,6 +2765,115 @@ namespace SistemaLogin
             {
                 MessageBox.Show("Erro ao carregar notificações: " + ex.Message);
             }
+        }
+
+        private void panel13_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void dgvConfiguracoesTodosOsChamados_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+           
+            // Ignora cliques no cabeçalho
+            if (e.RowIndex < 0) return;
+
+            // Pega o objeto Chamado da linha clicada
+            Chamado chamadoClicado = dgvConfiguracoesTodosOsChamados.Rows[e.RowIndex].DataBoundItem as Chamado;
+            if (chamadoClicado == null) return;
+
+            // Salva o ID e carrega os dados no painel de edição
+            _idChamadoParaEditar = chamadoClicado.ID;
+            CarregarDadosParaEdicao(chamadoClicado);
+        }
+
+        private void btnEditarConfirmar_Click(object sender, EventArgs e)
+        {
+            // Validação simples
+            if (string.IsNullOrWhiteSpace(txtEditarTitulo.Text) || _idChamadoParaEditar == -1)
+            {
+                MessageBox.Show("O título não pode estar vazio.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                // 1. Salva no banco
+                Database.AtualizarChamadoCompleto(
+                    _idChamadoParaEditar,
+                    txtEditarTitulo.Text,
+                    txtEditarSolicitante.Text,
+                    cmbEditarPrioridade.Text,
+                    cmbEditarCategoria.Text,
+                    txtEditarEmail.Text,
+                    txtEditarDescricao.Text,
+                    cmbEditarQuemAtuou.Text
+                );
+
+                // 2. Avisa o usuário e reseta
+                MessageBox.Show("Chamado atualizado com sucesso!", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                _idChamadoParaEditar = -1;
+
+                // 3. Recarrega a tabela e volta
+                CarregarTodosOsChamadosConfiguracoes(); // Atualiza a lista
+                MostrarPainel(pnlConfiguracoes);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao salvar o chamado: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        
+    }
+
+        private void btnEditarCancelar_Click(object sender, EventArgs e)
+        {
+            // Apenas reseta o ID e volta para a lista
+            _idChamadoParaEditar = -1;
+            MostrarPainel(pnlConfiguracoes);
+        }
+
+        private void btnEditarUsuarios_Click(object sender, EventArgs e)
+        {
+
+            MostrarPainel(pnlEditarUsuarios);
+            CarregarTodosOsUsuarios();
+        }
+
+        private void btnEditarChamados_Click(object sender, EventArgs e)
+        {
+
+            // Esconde os outros painéis de conteúdo
+            if (pnlEditarUsuarios != null)
+            {
+                pnlEditarUsuarios.Visible = false;
+            }
+            if (pnlEditarChamados != null)
+            {
+                pnlEditarChamados.Visible = false;
+            }
+
+            // Mostra o painel da LISTA de chamados 
+            // (Aquele que você criou e colocou a dgvConfiguracoesTodosOsChamados dentro)
+            // !!! CONFIRME SE O NOME É "pnlListaDeChamados" !!!
+            if (panel15 != null)
+            {
+                panel15.Visible = true;
+                panel15.BringToFront();
+            }
+
+            // Recarrega os dados da LISTA
+            CarregarTodosOsChamadosConfiguracoes();
+
+        }
+
+        private void pnlConfiguracoes_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void pnlEditarChamados_Paint(object sender, PaintEventArgs e)
+        {
+
         }
     } // Fim da classe TelaPrincipal
 } // Fim do namespace

@@ -39,6 +39,7 @@ namespace SistemaLogin.Data
         public string Solicitante { get; set; }
         public string AtribuidoA { get; set; }
         public string Avaliacao { get; set; } // <-- NOVO
+        public string EmailContato { get; set; } 
     }
 
     public class UsuarioListado
@@ -343,6 +344,36 @@ namespace SistemaLogin.Data
             }
         }
 
+        public static void AtualizarChamadoCompleto(int idChamado, string titulo, string solicitante, string prioridade, string categoria, string email, string descricao, string quemAtuou)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = @"UPDATE Chamados SET
+                            Titulo = @Titulo,
+                            Solicitante = @Solicitante,
+                            Prioridade = @Prioridade,
+                            Categoria = @Categoria,
+                            EmailContato = @EmailContato,
+                            Descricao = @Descricao,
+                            AtribuidoA = @AtribuidoA
+                       WHERE Id = @IdChamado";
+
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@IdChamado", idChamado);
+                    comando.Parameters.AddWithValue("@Titulo", titulo);
+                    comando.Parameters.AddWithValue("@Solicitante", solicitante);
+                    comando.Parameters.AddWithValue("@Prioridade", prioridade);
+                    comando.Parameters.AddWithValue("@Categoria", categoria);
+                    comando.Parameters.AddWithValue("@EmailContato", email);
+                    comando.Parameters.AddWithValue("@Descricao", descricao);
+                    comando.Parameters.AddWithValue("@AtribuidoA", quemAtuou);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
         // Para Admin/Agente (Tabela 1)
         public static DataTable BuscarChamadosNovos()
         {
@@ -635,7 +666,8 @@ namespace SistemaLogin.Data
                     NomeEmpresa = row["NomeEmpresa"].ToString(),
                     Solicitante = row["Solicitante"].ToString(),
                     AtribuidoA = row["AtribuidoA"] != DBNull.Value ? row["AtribuidoA"].ToString() : "Não Atribuído",
-                    Avaliacao = row["Avaliacao"] != DBNull.Value ? row["Avaliacao"].ToString() : "-" // <-- [CORREÇÃO] Usando "-" como padrão
+                    Avaliacao = row["Avaliacao"] != DBNull.Value ? row["Avaliacao"].ToString() : "-", // <-- [CORREÇÃO] Usando "-" como padrão
+                  EmailContato = row.Table.Columns.Contains("EmailContato") && row["EmailContato"] != DBNull.Value ? row["EmailContato"].ToString() : ""
                 };
                 listaChamados.Add(c);
             }
