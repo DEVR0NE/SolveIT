@@ -310,7 +310,9 @@ namespace SistemaLogin.Data
                         NomeEmpresa NVARCHAR(100),
                         Solicitante NVARCHAR(100),
                         AtribuidoA NVARCHAR(100),
-                        Avaliacao NVARCHAR(50) NULL 
+                        Avaliacao NVARCHAR(50) NULL,
+                        EmailContato NVARCHAR(100) NULL,
+                        DataAtribuicao DATETIME NULL
                     );";
 
                 // --- NOVO SCRIPT ALTER ---
@@ -932,38 +934,16 @@ namespace SistemaLogin.Data
             }
             return dataTable;
         }
-        
-        // Mensagens de Agente e Usuario.
-        public static void SalvarMensagem(int idChamado, string autor, string texto)
+        public static DataTable BuscarMensagens(int idChamado)
         {
-            // Você pode criar um método para criar a tabela, como fez com as outras
-            // CriarTabelaMensagens(); 
-
-            using (var conexao = GetConnection())
-            {
-                conexao.Open();
-                string sql = @"INSERT INTO Mensagens (IdChamado, AutorNome, Texto, DataEnvio) 
-                               VALUES (@IdChamado, @AutorNome, @Texto, @DataEnvio)";
-                using (var comando = new SqlCommand(sql, conexao))
-                {
-                    comando.Parameters.AddWithValue("@IdChamado", idChamado);
-                    comando.Parameters.AddWithValue("@AutorNome", autor);
-                    comando.Parameters.AddWithValue("@Texto", texto);
-                    comando.Parameters.AddWithValue("@DataEnvio", DateTime.Now);
-                    comando.ExecuteNonQuery();
-                }
-            }
-        }
-
-        // ADICIONE ESTE MÉTODO TAMBÉM (PARA CARREGAR O HISTÓRICO)
-        public static DataTable BuscarMensagens(int idChamado)
-        {
-            DataTable dataTable = new DataTable();
+            CriarTabelaMensagens(); // Garante que a tabela exista
+            DataTable dataTable = new DataTable();
             try
             {
                 using (var conexao = GetConnection())
                 {
-                    string sql = "SELECT * FROM Mensagens WHERE IdChamado = @IdChamado ORDER BY DataEnvio ASC";
+                    // Pega as mais novas primeiro
+                    string sql = "SELECT * FROM Mensagens WHERE IdChamado = @IdChamado ORDER BY DataEnvio ASC";
                     using (var adapter = new SqlDataAdapter(sql, conexao))
                     {
                         adapter.SelectCommand.Parameters.AddWithValue("@IdChamado", idChamado);

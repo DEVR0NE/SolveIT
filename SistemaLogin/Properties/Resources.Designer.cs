@@ -63,6 +63,26 @@ namespace SistemaLogin.Properties {
         /// <summary>
         ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap ai {
+            get {
+                object obj = ResourceManager.GetObject("ai", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap ai__1_ {
+            get {
+                object obj = ResourceManager.GetObject("ai (1)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap BordaLogin {
             get {
                 object obj = ResourceManager.GetObject("BordaLogin", resourceCulture);
@@ -136,6 +156,16 @@ namespace SistemaLogin.Properties {
         internal static System.Drawing.Bitmap engrenagem__2_ {
             get {
                 object obj = ResourceManager.GetObject("engrenagem (2)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Consulta um recurso localizado do tipo System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap enviar {
+            get {
+                object obj = ResourceManager.GetObject("enviar", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

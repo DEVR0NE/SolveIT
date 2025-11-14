@@ -7,11 +7,15 @@ using System.Data;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions; // <-- NECESSÁRIO
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Windows.Forms.DataVisualization.Charting;
+using System.Net.Http; // Para fazer a chamada de API
+using Newtonsoft.Json;  // Para ler o JSON
+using System.Text;      // Para formatar o JSON
+
+
 
 namespace SistemaLogin
 {
@@ -25,6 +29,8 @@ namespace SistemaLogin
         private bool isDataFiltroEncSelecionada = false; // (Para o filtro do usuário)
         private Chamado _chamadoAbertoAtualmente = null;
         private List<string> _listaAnexos = new List<string>();
+        private static readonly HttpClient httpClient = new HttpClient();
+        private const string apiKey = "AIzaSyAfPOH3BIiHSIlOtv_DN818gfdXu2aGIiE";
 
         // --- CONSTANTES DE PLACEHOLDER ---
         private const string PlaceholderTitulo = "Título";
@@ -55,8 +61,13 @@ namespace SistemaLogin
         {
             InitializeComponent();
 
+            InicializarIA();
+            
+
             dgvChamadosAtribuidos.CellClick += dgvChamadosAtribuidos_CellClick;
             slaTimer.Tick += slaTimer_Tick;
+            txtChatIAResposta.KeyDown += txtChatIAResposta_KeyDown;
+
             if (lnkSelecionarArquivo != null)
             {
                 lnkSelecionarArquivo.Click += lnkSelecionarArquivo_Click;
@@ -71,6 +82,7 @@ namespace SistemaLogin
 
             SetupGridStyles(dgvNovosChamados);
             SetupGridStyles(dgvChamadosAtribuidos);
+
 
             dgvNovosChamados.DataBindingComplete += dgvNovosChamados_DataBindingComplete;
             dgvChamadosAtribuidos.DataBindingComplete += dgvChamadosAtribuidos_DataBindingComplete;
@@ -112,11 +124,6 @@ namespace SistemaLogin
 
             // Marca quando o usuário escolhe uma data no filtro (ORIGINAL)
             if (TdsDataTime != null) TdsDataTime.ValueChanged += (s, e) => isTdsDataSelecionada = true;
-
-
-            // ####################################################################
-            // ###               ADIÇÕES PARA SUA NOVA TABELA                 ###
-            // ####################################################################
 
             // 1. Aplica o mesmo estilo à sua nova tabela
             if (dgvConfiguracoesTodosOsChamados != null)
@@ -213,6 +220,7 @@ namespace SistemaLogin
                 {
                     // se algo falhar aqui, não quebra inicialização — o designer permanece intacto
                 }
+
             }
         }
 
@@ -359,7 +367,7 @@ namespace SistemaLogin
             pnlEditarUsuarios.Visible = false;
             pnlEditarChamados.Visible = false; 
             if (pnlConversaUsuario != null) pnlConversaUsuario.Visible = false;
-
+            if (pnlChatIA != null) pnlChatIA.Visible = false;
             // ### ADICIONE ESTA LINHA AQUI ###
             if (pnlConversaUsuario != null) pnlConversaUsuario.Visible = false;
             // ##################################
@@ -609,7 +617,7 @@ namespace SistemaLogin
             txtPerfilEmail.ReadOnly = true;
 
             this.novaFotoPerfil = this.usuarioLogado.FotoPerfil;
-            Image fotoAtual = BytesParaImagem(this.novaFotoPerfil);
+            System.Drawing.Image fotoAtual = BytesParaImagem(this.novaFotoPerfil);
 
             if (fotoAtual != null)
             {
@@ -1334,12 +1342,12 @@ namespace SistemaLogin
 
         #region Correções Finais (BytesParaImagem, etc.)
 
-        private Image BytesParaImagem(byte[] bytes)
+        private System.Drawing.Image BytesParaImagem(byte[] bytes)
         {
             if (bytes == null || bytes.Length == 0) return null;
             using (var ms = new MemoryStream(bytes))
             {
-                return Image.FromStream(ms);
+                return System.Drawing.Image.FromStream(ms);
             }
         }
 
@@ -1359,7 +1367,7 @@ namespace SistemaLogin
 
                     using (var ms = new MemoryStream(this.novaFotoPerfil))
                     {
-                        picPerfilFoto.Image = Image.FromStream(ms);
+                        picPerfilFoto.Image = System.Drawing.Image.FromStream(ms);
                     }
 
                     if (lblPlaceholderFoto != null) lblPlaceholderFoto.Visible = false;
@@ -2567,46 +2575,69 @@ namespace SistemaLogin
 
         private void lblAnexoDropArea_DragEnter(object sender, DragEventArgs e)
         {
-
+            // Verifica se o que está sendo arrastado é um arquivo
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                e.Effect = DragDropEffects.Copy; // Mostra o ícone de "copiar"
+            }
         }
 
         private void AtualizarVisorDeAnexos()
         {
-            flpAnexos.Controls.Clear(); // Limpa os arquivos antigos
+            if (flpAnexos == null) return;
 
-            foreach (string caminhoCompleto in _listaAnexos)
+            // 1. Limpa APENAS os cards de arquivo (que são do tipo 'Panel')
+            var cardsAntigos = flpAnexos.Controls.OfType<Panel>().ToList();
+            foreach (var card in cardsAntigos)
             {
-                // Cria um "card" para o anexo
-                Panel p = new Panel();
-                p.Height = 25;
-                p.AutoSize = true;
-                p.BackColor = Color.LightGray;
-                p.Margin = new Padding(3);
+                flpAnexos.Controls.Remove(card);
+            }
 
-                // Nome do arquivo
-                Label lblNome = new Label();
-                lblNome.Text = Path.GetFileName(caminhoCompleto);
-                lblNome.Dock = DockStyle.Left;
-                lblNome.AutoSize = true;
-                lblNome.Padding = new Padding(3);
+            // 2. Verifica se a lista está vazia
+            if (_listaAnexos.Count == 0)
+            {
+                // Lista está vazia, MOSTRA os placeholders
+                if (lblAnexoPlaceholder != null) lblAnexoPlaceholder.Visible = true;
+                if (lnkSelecionarArquivo != null) lnkSelecionarArquivo.Visible = true;
+            }
+            else
+            {
+                // Lista tem arquivos, ESCONDE os placeholders e mostra os cards
+                if (lblAnexoPlaceholder != null) lblAnexoPlaceholder.Visible = false;
+                if (lnkSelecionarArquivo != null) lnkSelecionarArquivo.Visible = false;
 
-                // Botão de excluir "X"
-                Button btnDel = new Button();
-                btnDel.Text = "X";
-                btnDel.ForeColor = Color.Red;
-                btnDel.FlatStyle = FlatStyle.Flat;
-                btnDel.FlatAppearance.BorderSize = 0;
-                btnDel.Dock = DockStyle.Right;
-                btnDel.Width = 25;
-                btnDel.Tag = caminhoCompleto; // Salva o caminho do arquivo no botão
-                btnDel.Click += (s, e) => {
-                    _listaAnexos.Remove((string)btnDel.Tag); // Remove da lista
-                    AtualizarVisorDeAnexos(); // Atualiza a tela
-                };
+                foreach (string caminhoCompleto in _listaAnexos)
+                {
+                    // (O resto do seu código para criar o 'Panel p' está correto)
+                    Panel p = new Panel();
+                    p.Height = 25;
+                    p.AutoSize = true;
+                    p.BackColor = Color.LightGray;
+                    p.Margin = new Padding(3);
 
-                p.Controls.Add(btnDel);
-                p.Controls.Add(lblNome);
-                flpAnexos.Controls.Add(p);
+                    Label lblNome = new Label();
+                    lblNome.Text = Path.GetFileName(caminhoCompleto);
+                    lblNome.Dock = DockStyle.Left;
+                    lblNome.AutoSize = true;
+                    lblNome.Padding = new Padding(3);
+
+                    Button btnDel = new Button();
+                    btnDel.Text = "X";
+                    btnDel.ForeColor = Color.Red;
+                    btnDel.FlatStyle = FlatStyle.Flat;
+                    btnDel.FlatAppearance.BorderSize = 0;
+                    btnDel.Dock = DockStyle.Right;
+                    btnDel.Width = 25;
+                    btnDel.Tag = caminhoCompleto;
+                    btnDel.Click += (s, e) => {
+                        _listaAnexos.Remove((string)btnDel.Tag);
+                        AtualizarVisorDeAnexos();
+                    };
+
+                    p.Controls.Add(btnDel);
+                    p.Controls.Add(lblNome);
+                    flpAnexos.Controls.Add(p);
+                }
             }
         }
 
@@ -2855,10 +2886,10 @@ namespace SistemaLogin
             // Mostra o painel da LISTA de chamados 
             // (Aquele que você criou e colocou a dgvConfiguracoesTodosOsChamados dentro)
             // !!! CONFIRME SE O NOME É "pnlListaDeChamados" !!!
-            if (panel15 != null)
+            if (panel13 != null)
             {
-                panel15.Visible = true;
-                panel15.BringToFront();
+                panel13.Visible = true;
+                panel13.BringToFront();
             }
 
             // Recarrega os dados da LISTA
@@ -2874,6 +2905,224 @@ namespace SistemaLogin
         private void pnlEditarChamados_Paint(object sender, PaintEventArgs e)
         {
 
+        }
+
+        private void pnlConversaUsuario_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        /// <summary>
+        /// 1. Inicializa a IA (chamado pelo construtor)
+        /// </summary>
+        private void InicializarIA()
+        {
+            
+        }
+
+        /// <summary>
+        /// 2. Desenha um balão de chat (da IA)
+        /// </summary>
+        /// <returns>Retorna o Label criado, para que possamos atualizá-lo (ex: "pensando...")</returns>
+        private Label CriaCaixaDeMensagemIA(string autor, string texto)
+        {
+            if (flpChatIA == null) return null;
+
+            // Card da Mensagem
+            Panel card = new Panel();
+            card.AutoSize = true;
+            card.Margin = new Padding(10, 5, 10, 5);
+            card.Padding = new Padding(8);
+            card.MinimumSize = new Size(flpChatIA.Width - 40, 0); // Ocupa quase a largura toda
+            card.Dock = DockStyle.Top; // Empilha
+
+            // Texto
+            Label lblTexto = new Label();
+            lblTexto.Text = texto;
+            lblTexto.Font = new Font("Segoe UI", 9F);
+            lblTexto.Dock = DockStyle.Bottom;
+            lblTexto.AutoSize = true;
+
+            // Autor (Você ou IA)
+            Label lblAutor = new Label();
+            lblAutor.Text = autor;
+            lblAutor.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            lblAutor.Dock = DockStyle.Top;
+            lblAutor.AutoSize = true;
+
+            // Define as cores
+            if (autor == "IA")
+            {
+                card.BackColor = Color.FromArgb(230, 240, 255); // Fundo azul claro
+                lblAutor.ForeColor = Color.RoyalBlue;
+            }
+            else // (Você)
+            {
+                card.BackColor = Color.FromArgb(240, 240, 240); // Fundo cinza claro
+                lblAutor.ForeColor = Color.Black;
+            }
+
+            card.Controls.Add(lblAutor);
+            card.Controls.Add(lblTexto);
+            flpChatIA.Controls.Add(card);
+            card.BringToFront();
+
+            // Foca no último controle (faz o scroll descer)
+            flpChatIA.ScrollControlIntoView(card);
+
+            return lblTexto; // Retorna o label de texto
+        }
+
+        /// <summary>
+        /// 3. Método para fechar o painel de IA (e notificações) se clicar fora
+        /// </summary>
+        private void FecharPaineisFlutuantes(object sender, EventArgs e)
+        {
+            // Se o painel de Notificações estiver visível, fecha
+            if (pnlNotificacoes != null && pnlNotificacoes.Visible)
+            {
+                pnlNotificacoes.Visible = false;
+            }
+
+            // Se o painel de IA estiver visível, fecha
+            if (pnlChatIA != null && pnlChatIA.Visible)
+            {
+                pnlChatIA.Visible = false;
+            }
+        }
+
+        private void picChatIA_Click(object sender, EventArgs e)
+        {
+            // Fecha o painel de notificações (caso esteja aberto)
+            if (pnlNotificacoes != null) pnlNotificacoes.Visible = false;
+
+            // Mostra/Esconde o painel de IA
+            if (pnlChatIA != null)
+            {
+                pnlChatIA.Visible = !pnlChatIA.Visible;
+                if (pnlChatIA.Visible)
+                {
+                    pnlChatIA.BringToFront();
+                    // Adiciona uma saudação inicial se for a primeira vez
+                    if (flpChatIA.Controls.Count == 0)
+                    {
+                        CriaCaixaDeMensagemIA("IA", "Olá! Sou a IA assistente. Como posso ajudar?");
+                    }
+                }
+            }
+        }
+
+        private async void picChatIAEnviar_Click(object sender, EventArgs e)
+        {
+            string prompt = txtChatIAResposta.Text.Trim();
+
+            // Validação inicial
+            if (string.IsNullOrEmpty(prompt))
+            {
+                return;
+            }
+
+            txtChatIAResposta.Text = "";
+            CriaCaixaDeMensagemIA("Você", prompt);
+            Label lblRespostaIA = CriaCaixaDeMensagemIA("IA", "pensando...");
+            Application.DoEvents();
+
+            try
+            {
+                // 1. Definir a URL da API (o 'gemini-pro' está aqui)
+                // Lembre-se de trocar "SUA_NOVA_CHAVE_API" pela chave que você acabou de criar
+                string model = "gemini-2.5-pro-preview-03-25"; // O modelo que funcionou
+                string url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
+
+                // 2. Montar o corpo (payload) da requisição no formato JSON
+                var requestBody = new
+                {
+                    contents = new[]
+                    {
+                new
+                {
+                    parts = new[]
+                    {
+                        new { text = prompt }
+                    }
+                }
+            }
+                };
+
+                // 3. Serializar para JSON e preparar o conteúdo da requisição
+                string jsonPayload = JsonConvert.SerializeObject(requestBody);
+                var httpContent = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+
+                // 4. Fazer a chamada POST assíncrona
+                var response = await httpClient.PostAsync(url, httpContent);
+
+                // 5. Ler a resposta (como string)
+                string jsonResponse = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // 6. "Parsear" o JSON da resposta para encontrar o texto
+                    // Usamos 'dynamic' para não ter que criar classes complexas
+                    dynamic result = JsonConvert.DeserializeObject(jsonResponse);
+
+                    // O caminho da resposta é: candidates[0].content.parts[0].text
+                    string respostaTexto = result.candidates[0].content.parts[0].text;
+                    lblRespostaIA.Text = respostaTexto;
+                }
+                else
+                {
+                    // Se a API der um erro, vamos tentar mostrar uma mensagem amigável
+                    try
+                    {
+                        dynamic errorResult = JsonConvert.DeserializeObject(jsonResponse);
+                        string status = errorResult?.error?.status; // Pega o status do erro
+                        string message = errorResult?.error?.message; // Pega a mensagem
+
+                        if (status == "UNAVAILABLE" || (message != null && message.Contains("overloaded")))
+                        {
+                            // ESTA É A SUA MENSAGEM PROFISSIONAL:
+                            lblRespostaIA.Text = "Desculpe, o serviço está sobrecarregado no momento. Por favor, tente novamente em alguns segundos.";
+                        }
+                        else if (status == "NOT_FOUND")
+                        {
+                            lblRespostaIA.Text = "Erro: O modelo de IA não foi encontrado. (Verifique o nome do modelo no código)";
+                        }
+                        else
+                        {
+                            // Para qualquer outro erro (chave inválida, etc.), mostre o erro técnico
+                            lblRespostaIA.Text = $"Erro da API: {jsonResponse}";
+                        }
+                    }
+                    catch
+                    {
+                        // Se o JSON do erro for estranho, apenas mostre o texto bruto
+                        lblRespostaIA.Text = $"Erro da API: {jsonResponse}";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Erro de rede ou de JSON
+                lblRespostaIA.Text = "Ocorreu um erro na requisição: " + ex.Message;
+            }
+        }
+
+        private void txtChatIAResposta_KeyDown(object sender, KeyEventArgs e)
+        {
+            // Verifica se a tecla pressionada foi 'Enter' E se a tecla 'Shift' NÃO estava pressionada
+            if (e.KeyCode == Keys.Enter && !e.Shift)
+            {
+                // 1. Impede que o 'Enter' faça a ação padrão (que é o som de "ding" do Windows)
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+
+                // 2. Chama o mesmo método que o seu botão de enviar chama
+                // (Usamos 'null, null' porque não precisamos dos argumentos do clique)
+                picChatIAEnviar_Click(null, null);
+            }
+
+            // Se o usuário apertar Shift + Enter, o 'if' acima vai falhar,
+            // e o textbox vai fazer a ação padrão (que é criar uma nova linha)
         }
     } // Fim da classe TelaPrincipal
 } // Fim do namespace

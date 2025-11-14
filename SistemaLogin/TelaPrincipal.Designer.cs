@@ -30,13 +30,13 @@
         {
             this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(TelaPrincipal));
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataVisualization.Charting.ChartArea chartArea3 = new System.Windows.Forms.DataVisualization.Charting.ChartArea();
-            System.Windows.Forms.DataVisualization.Charting.Legend legend3 = new System.Windows.Forms.DataVisualization.Charting.Legend();
-            System.Windows.Forms.DataVisualization.Charting.Series series3 = new System.Windows.Forms.DataVisualization.Charting.Series();
-            System.Windows.Forms.DataVisualization.Charting.ChartArea chartArea4 = new System.Windows.Forms.DataVisualization.Charting.ChartArea();
-            System.Windows.Forms.DataVisualization.Charting.Legend legend4 = new System.Windows.Forms.DataVisualization.Charting.Legend();
-            System.Windows.Forms.DataVisualization.Charting.Series series4 = new System.Windows.Forms.DataVisualization.Charting.Series();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataVisualization.Charting.ChartArea chartArea5 = new System.Windows.Forms.DataVisualization.Charting.ChartArea();
+            System.Windows.Forms.DataVisualization.Charting.Legend legend5 = new System.Windows.Forms.DataVisualization.Charting.Legend();
+            System.Windows.Forms.DataVisualization.Charting.Series series5 = new System.Windows.Forms.DataVisualization.Charting.Series();
+            System.Windows.Forms.DataVisualization.Charting.ChartArea chartArea6 = new System.Windows.Forms.DataVisualization.Charting.ChartArea();
+            System.Windows.Forms.DataVisualization.Charting.Legend legend6 = new System.Windows.Forms.DataVisualization.Charting.Legend();
+            System.Windows.Forms.DataVisualization.Charting.Series series6 = new System.Windows.Forms.DataVisualization.Charting.Series();
             this.pnlDashboard = new System.Windows.Forms.Panel();
             this.pnlFiltrosEncerrados = new System.Windows.Forms.Panel();
             this.btnFiltroEncAplicar = new System.Windows.Forms.Button();
@@ -264,6 +264,7 @@
             this.colAtribuirCombo = new System.Windows.Forms.DataGridViewComboBoxColumn();
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.label2 = new System.Windows.Forms.Label();
+            this.picChatIA = new System.Windows.Forms.PictureBox();
             this.pictureBox10 = new System.Windows.Forms.PictureBox();
             this.pictureBox2 = new System.Windows.Forms.PictureBox();
             this.pictureBox3 = new System.Windows.Forms.PictureBox();
@@ -323,6 +324,11 @@
             this.txtEditarSolicitante = new System.Windows.Forms.TextBox();
             this.txtEditarTitulo = new System.Windows.Forms.TextBox();
             this.lblEditarChamadoTituloID = new System.Windows.Forms.Label();
+            this.pnlChatIA = new System.Windows.Forms.Panel();
+            this.flpChatIA = new System.Windows.Forms.FlowLayoutPanel();
+            this.pnlChatInputArea = new System.Windows.Forms.Panel();
+            this.txtChatIAResposta = new System.Windows.Forms.TextBox();
+            this.picChatIAEnviar = new System.Windows.Forms.PictureBox();
             this.btnConfiguracoes = new RoundedButton();
             this.btnAbrirChamado = new RoundedButton();
             this.btnConversaEncerrarChamado = new RoundedButton();
@@ -365,6 +371,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox7)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox8)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.picChatIA)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox10)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).BeginInit();
@@ -383,6 +390,9 @@
             this.flpAnexos.SuspendLayout();
             this.pnlNotificacoes.SuspendLayout();
             this.pnlEditarChamados.SuspendLayout();
+            this.pnlChatIA.SuspendLayout();
+            this.pnlChatInputArea.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picChatIAEnviar)).BeginInit();
             this.SuspendLayout();
             // 
             // pnlDashboard
@@ -399,7 +409,7 @@
             this.pnlDashboard.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlDashboard.Location = new System.Drawing.Point(0, 0);
             this.pnlDashboard.Name = "pnlDashboard";
-            this.pnlDashboard.Size = new System.Drawing.Size(1919, 982);
+            this.pnlDashboard.Size = new System.Drawing.Size(1919, 987);
             this.pnlDashboard.TabIndex = 17;
             this.pnlDashboard.Visible = false;
             // 
@@ -1160,15 +1170,15 @@
             this.colempresa,
             this.colsolicitante,
             this.colAtribuirBotao});
-            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = System.Drawing.SystemColors.Window;
-            dataGridViewCellStyle2.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            dataGridViewCellStyle2.ForeColor = System.Drawing.SystemColors.ControlText;
-            dataGridViewCellStyle2.NullValue = "Pegar";
-            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.SystemColors.Highlight;
-            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
-            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
-            this.dgvNovosChamados.DefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = System.Drawing.SystemColors.Window;
+            dataGridViewCellStyle3.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            dataGridViewCellStyle3.ForeColor = System.Drawing.SystemColors.ControlText;
+            dataGridViewCellStyle3.NullValue = "Pegar";
+            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.SystemColors.Highlight;
+            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
+            dataGridViewCellStyle3.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+            this.dgvNovosChamados.DefaultCellStyle = dataGridViewCellStyle3;
             this.dgvNovosChamados.Location = new System.Drawing.Point(25, 100);
             this.dgvNovosChamados.Name = "dgvNovosChamados";
             this.dgvNovosChamados.RowHeadersWidth = 51;
@@ -1277,43 +1287,43 @@
             this.pnlRelatoriosForm.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlRelatoriosForm.Location = new System.Drawing.Point(0, 0);
             this.pnlRelatoriosForm.Name = "pnlRelatoriosForm";
-            this.pnlRelatoriosForm.Size = new System.Drawing.Size(1919, 982);
+            this.pnlRelatoriosForm.Size = new System.Drawing.Size(1919, 987);
             this.pnlRelatoriosForm.TabIndex = 16;
             this.pnlRelatoriosForm.Paint += new System.Windows.Forms.PaintEventHandler(this.panel12_Paint);
             // 
             // chtResumoStatus
             // 
-            chartArea3.Name = "Resumo Status";
-            this.chtResumoStatus.ChartAreas.Add(chartArea3);
-            legend3.Name = "Legend1";
-            this.chtResumoStatus.Legends.Add(legend3);
+            chartArea5.Name = "Resumo Status";
+            this.chtResumoStatus.ChartAreas.Add(chartArea5);
+            legend5.Name = "Legend1";
+            this.chtResumoStatus.Legends.Add(legend5);
             this.chtResumoStatus.Location = new System.Drawing.Point(843, 349);
             this.chtResumoStatus.Margin = new System.Windows.Forms.Padding(2);
             this.chtResumoStatus.Name = "chtResumoStatus";
             this.chtResumoStatus.Palette = System.Windows.Forms.DataVisualization.Charting.ChartColorPalette.Pastel;
-            series3.ChartArea = "Resumo Status";
-            series3.ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Pie;
-            series3.Legend = "Legend1";
-            series3.Name = "Series1";
-            this.chtResumoStatus.Series.Add(series3);
+            series5.ChartArea = "Resumo Status";
+            series5.ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Pie;
+            series5.Legend = "Legend1";
+            series5.Name = "Series1";
+            this.chtResumoStatus.Series.Add(series5);
             this.chtResumoStatus.Size = new System.Drawing.Size(528, 367);
             this.chtResumoStatus.TabIndex = 42;
             this.chtResumoStatus.Text = "Resumo Status";
             // 
             // chtChamadosPorMes
             // 
-            chartArea4.Name = "ChartArea1";
-            this.chtChamadosPorMes.ChartAreas.Add(chartArea4);
-            legend4.Name = "Legend1";
-            this.chtChamadosPorMes.Legends.Add(legend4);
+            chartArea6.Name = "ChartArea1";
+            this.chtChamadosPorMes.ChartAreas.Add(chartArea6);
+            legend6.Name = "Legend1";
+            this.chtChamadosPorMes.Legends.Add(legend6);
             this.chtChamadosPorMes.Location = new System.Drawing.Point(34, 356);
             this.chtChamadosPorMes.Margin = new System.Windows.Forms.Padding(2);
             this.chtChamadosPorMes.Name = "chtChamadosPorMes";
-            series4.ChartArea = "ChartArea1";
-            series4.ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Line;
-            series4.Legend = "Legend1";
-            series4.Name = "Chamados por Mês";
-            this.chtChamadosPorMes.Series.Add(series4);
+            series6.ChartArea = "ChartArea1";
+            series6.ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Line;
+            series6.Legend = "Legend1";
+            series6.Name = "Chamados por Mês";
+            this.chtChamadosPorMes.Series.Add(series6);
             this.chtChamadosPorMes.Size = new System.Drawing.Size(695, 346);
             this.chtChamadosPorMes.TabIndex = 41;
             this.chtChamadosPorMes.Text = "Chamados Por Mês";
@@ -1425,7 +1435,7 @@
             this.pnlAbrirChamado.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.pnlAbrirChamado.Location = new System.Drawing.Point(0, 0);
             this.pnlAbrirChamado.Name = "pnlAbrirChamado";
-            this.pnlAbrirChamado.Size = new System.Drawing.Size(1919, 982);
+            this.pnlAbrirChamado.Size = new System.Drawing.Size(1919, 987);
             this.pnlAbrirChamado.TabIndex = 32;
             this.pnlAbrirChamado.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlAbrirChamado_Paint);
             // 
@@ -1707,7 +1717,7 @@
             this.pnlRelatorios.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlRelatorios.Location = new System.Drawing.Point(0, 0);
             this.pnlRelatorios.Name = "pnlRelatorios";
-            this.pnlRelatorios.Size = new System.Drawing.Size(1919, 982);
+            this.pnlRelatorios.Size = new System.Drawing.Size(1919, 987);
             this.pnlRelatorios.TabIndex = 15;
             this.pnlRelatorios.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlRelatorios_Paint);
             // 
@@ -1722,7 +1732,7 @@
             this.pnlTodosOsChamados.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlTodosOsChamados.Location = new System.Drawing.Point(0, 0);
             this.pnlTodosOsChamados.Name = "pnlTodosOsChamados";
-            this.pnlTodosOsChamados.Size = new System.Drawing.Size(1919, 982);
+            this.pnlTodosOsChamados.Size = new System.Drawing.Size(1919, 987);
             this.pnlTodosOsChamados.TabIndex = 0;
             this.pnlTodosOsChamados.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlTodosChamados_Paint);
             // 
@@ -2087,7 +2097,7 @@
             this.pnlConfiguracoes.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlConfiguracoes.Location = new System.Drawing.Point(0, 0);
             this.pnlConfiguracoes.Name = "pnlConfiguracoes";
-            this.pnlConfiguracoes.Size = new System.Drawing.Size(1919, 982);
+            this.pnlConfiguracoes.Size = new System.Drawing.Size(1919, 987);
             this.pnlConfiguracoes.TabIndex = 0;
             this.pnlConfiguracoes.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlConfiguracoes_Paint);
             // 
@@ -2516,7 +2526,7 @@
             this.pnlEditarUsuarios.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlEditarUsuarios.Location = new System.Drawing.Point(0, 0);
             this.pnlEditarUsuarios.Name = "pnlEditarUsuarios";
-            this.pnlEditarUsuarios.Size = new System.Drawing.Size(1919, 982);
+            this.pnlEditarUsuarios.Size = new System.Drawing.Size(1919, 987);
             this.pnlEditarUsuarios.TabIndex = 46;
             // 
             // txtPesquisarUsuarioo
@@ -2736,7 +2746,7 @@
             this.pnlPerfil.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlPerfil.Location = new System.Drawing.Point(0, 0);
             this.pnlPerfil.Name = "pnlPerfil";
-            this.pnlPerfil.Size = new System.Drawing.Size(1919, 982);
+            this.pnlPerfil.Size = new System.Drawing.Size(1919, 987);
             this.pnlPerfil.TabIndex = 35;
             this.pnlPerfil.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlPerfil_Paint);
             // 
@@ -3111,6 +3121,19 @@
             this.label2.Text = "SolveIT";
             this.toolTip1.SetToolTip(this.label2, "Missão: Resolver chamados");
             // 
+            // picChatIA
+            // 
+            this.picChatIA.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.picChatIA.Image = global::SistemaLogin.Properties.Resources.ai__1_;
+            this.picChatIA.Location = new System.Drawing.Point(1486, 10);
+            this.picChatIA.Name = "picChatIA";
+            this.picChatIA.Size = new System.Drawing.Size(38, 37);
+            this.picChatIA.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.picChatIA.TabIndex = 47;
+            this.picChatIA.TabStop = false;
+            this.toolTip1.SetToolTip(this.picChatIA, "Tirar dúvidas com a I.A.");
+            this.picChatIA.Click += new System.EventHandler(this.picChatIA_Click);
+            // 
             // pictureBox10
             // 
             this.pictureBox10.Cursor = System.Windows.Forms.Cursors.Hand;
@@ -3185,6 +3208,7 @@
             // panel1
             // 
             this.panel1.BackColor = System.Drawing.SystemColors.MenuHighlight;
+            this.panel1.Controls.Add(this.picChatIA);
             this.panel1.Controls.Add(this.pictureBox10);
             this.panel1.Controls.Add(this.label3);
             this.panel1.Controls.Add(this.lblBoasVindas);
@@ -3352,9 +3376,10 @@
             this.pnlConversaUsuario.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlConversaUsuario.Location = new System.Drawing.Point(0, 0);
             this.pnlConversaUsuario.Name = "pnlConversaUsuario";
-            this.pnlConversaUsuario.Size = new System.Drawing.Size(1919, 982);
+            this.pnlConversaUsuario.Size = new System.Drawing.Size(1919, 987);
             this.pnlConversaUsuario.TabIndex = 39;
             this.pnlConversaUsuario.Visible = false;
+            this.pnlConversaUsuario.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlConversaUsuario_Paint);
             // 
             // pnlMensagensContainer
             // 
@@ -3363,7 +3388,7 @@
             this.pnlMensagensContainer.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlMensagensContainer.Location = new System.Drawing.Point(0, 315);
             this.pnlMensagensContainer.Name = "pnlMensagensContainer";
-            this.pnlMensagensContainer.Size = new System.Drawing.Size(1919, 417);
+            this.pnlMensagensContainer.Size = new System.Drawing.Size(1919, 422);
             this.pnlMensagensContainer.TabIndex = 4;
             this.pnlMensagensContainer.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlMensagensContainer_Paint);
             // 
@@ -3527,10 +3552,10 @@
             this.pnlConversaResponder.Controls.Add(this.txtConversaResposta);
             this.pnlConversaResponder.Controls.Add(this.lblResposta);
             this.pnlConversaResponder.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlConversaResponder.Location = new System.Drawing.Point(0, 732);
+            this.pnlConversaResponder.Location = new System.Drawing.Point(0, 737);
             this.pnlConversaResponder.MaximumSize = new System.Drawing.Size(0, 250);
             this.pnlConversaResponder.Name = "pnlConversaResponder";
-            this.pnlConversaResponder.Size = new System.Drawing.Size(1919, 250);
+            this.pnlConversaResponder.Size = new System.Drawing.Size(0, 250);
             this.pnlConversaResponder.TabIndex = 2;
             // 
             // flpAnexos
@@ -3538,9 +3563,9 @@
             this.flpAnexos.AutoScroll = true;
             this.flpAnexos.BackColor = System.Drawing.Color.WhiteSmoke;
             this.flpAnexos.Controls.Add(this.lblAnexoPlaceholder);
-            this.flpAnexos.Location = new System.Drawing.Point(1437, 64);
+            this.flpAnexos.Location = new System.Drawing.Point(1437, 76);
             this.flpAnexos.Name = "flpAnexos";
-            this.flpAnexos.Size = new System.Drawing.Size(380, 114);
+            this.flpAnexos.Size = new System.Drawing.Size(380, 102);
             this.flpAnexos.TabIndex = 14;
             // 
             // lblAnexoPlaceholder
@@ -3798,6 +3823,63 @@
             this.lblEditarChamadoTituloID.TabIndex = 0;
             this.lblEditarChamadoTituloID.Text = "Editar Chamados";
             // 
+            // pnlChatIA
+            // 
+            this.pnlChatIA.BackColor = System.Drawing.Color.White;
+            this.pnlChatIA.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlChatIA.Controls.Add(this.flpChatIA);
+            this.pnlChatIA.Controls.Add(this.pnlChatInputArea);
+            this.pnlChatIA.Location = new System.Drawing.Point(220, 53);
+            this.pnlChatIA.Name = "pnlChatIA";
+            this.pnlChatIA.Size = new System.Drawing.Size(1306, 629);
+            this.pnlChatIA.TabIndex = 39;
+            this.pnlChatIA.Visible = false;
+            // 
+            // flpChatIA
+            // 
+            this.flpChatIA.AutoScroll = true;
+            this.flpChatIA.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.flpChatIA.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
+            this.flpChatIA.Location = new System.Drawing.Point(0, 0);
+            this.flpChatIA.Name = "flpChatIA";
+            this.flpChatIA.Size = new System.Drawing.Size(1304, 559);
+            this.flpChatIA.TabIndex = 2;
+            this.flpChatIA.WrapContents = false;
+            // 
+            // pnlChatInputArea
+            // 
+            this.pnlChatInputArea.Controls.Add(this.txtChatIAResposta);
+            this.pnlChatInputArea.Controls.Add(this.picChatIAEnviar);
+            this.pnlChatInputArea.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.pnlChatInputArea.Location = new System.Drawing.Point(0, 559);
+            this.pnlChatInputArea.Name = "pnlChatInputArea";
+            this.pnlChatInputArea.Size = new System.Drawing.Size(1304, 68);
+            this.pnlChatInputArea.TabIndex = 1;
+            // 
+            // txtChatIAResposta
+            // 
+            this.txtChatIAResposta.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.txtChatIAResposta.Font = new System.Drawing.Font("Nirmala UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtChatIAResposta.Location = new System.Drawing.Point(0, 0);
+            this.txtChatIAResposta.Multiline = true;
+            this.txtChatIAResposta.Name = "txtChatIAResposta";
+            this.txtChatIAResposta.Size = new System.Drawing.Size(1274, 68);
+            this.txtChatIAResposta.TabIndex = 1;
+            this.txtChatIAResposta.KeyDown += new System.Windows.Forms.KeyEventHandler(this.txtChatIAResposta_KeyDown);
+            // 
+            // picChatIAEnviar
+            // 
+            this.picChatIAEnviar.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.picChatIAEnviar.Dock = System.Windows.Forms.DockStyle.Right;
+            this.picChatIAEnviar.Image = global::SistemaLogin.Properties.Resources.enviar;
+            this.picChatIAEnviar.Location = new System.Drawing.Point(1274, 0);
+            this.picChatIAEnviar.Name = "picChatIAEnviar";
+            this.picChatIAEnviar.Size = new System.Drawing.Size(30, 68);
+            this.picChatIAEnviar.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.picChatIAEnviar.TabIndex = 0;
+            this.picChatIAEnviar.TabStop = false;
+            this.picChatIAEnviar.Click += new System.EventHandler(this.picChatIAEnviar_Click);
+            // 
             // btnConfiguracoes
             // 
             this.btnConfiguracoes.BackColor = System.Drawing.SystemColors.Highlight;
@@ -3880,14 +3962,15 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1919, 982);
+            this.ClientSize = new System.Drawing.Size(1919, 987);
+            this.Controls.Add(this.pnlChatIA);
             this.Controls.Add(this.pnlHeader);
-            this.Controls.Add(this.pnlEditarChamados);
-            this.Controls.Add(this.pnlConfiguracoes);
-            this.Controls.Add(this.pnlEditarUsuarios);
             this.Controls.Add(this.pnlDashboard);
-            this.Controls.Add(this.pnlNotificacoes);
             this.Controls.Add(this.pnlConversaUsuario);
+            this.Controls.Add(this.pnlEditarUsuarios);
+            this.Controls.Add(this.pnlConfiguracoes);
+            this.Controls.Add(this.pnlEditarChamados);
+            this.Controls.Add(this.pnlNotificacoes);
             this.Controls.Add(this.pnlTodosOsChamados);
             this.Controls.Add(this.pnlAbrirChamado);
             this.Controls.Add(this.pnlRelatorios);
@@ -3954,6 +4037,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox6)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox7)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox8)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.picChatIA)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox10)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).EndInit();
@@ -3976,6 +4060,10 @@
             this.pnlNotificacoes.ResumeLayout(false);
             this.pnlEditarChamados.ResumeLayout(false);
             this.pnlEditarChamados.PerformLayout();
+            this.pnlChatIA.ResumeLayout(false);
+            this.pnlChatInputArea.ResumeLayout(false);
+            this.pnlChatInputArea.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picChatIAEnviar)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -4217,9 +4305,6 @@
         private RoundedButton btnConversaEncerrarChamado;
         private RoundedButton btnConversaCancelarChamado;
         private System.Windows.Forms.Timer slaTimer;
-        private System.Windows.Forms.FlowLayoutPanel flpAnexos;
-        private System.Windows.Forms.LinkLabel lnkSelecionarArquivo;
-        private System.Windows.Forms.Label lblAnexoPlaceholder;
         private System.Windows.Forms.DataGridViewTextBoxColumn ColunID1;
         private System.Windows.Forms.DataGridViewTextBoxColumn ColunTitulo1;
         private System.Windows.Forms.DataGridViewTextBoxColumn ColunPrioridade1;
@@ -4273,6 +4358,15 @@
         private System.Windows.Forms.Label lblEditarEmail;
         private System.Windows.Forms.Label lblEditarCategoria;
         private System.Windows.Forms.Label lblEditarPrioridade;
+        private System.Windows.Forms.FlowLayoutPanel flpAnexos;
+        private System.Windows.Forms.Label lblAnexoPlaceholder;
+        private System.Windows.Forms.LinkLabel lnkSelecionarArquivo;
+        private System.Windows.Forms.PictureBox picChatIA;
+        private System.Windows.Forms.Panel pnlChatIA;
+        private System.Windows.Forms.Panel pnlChatInputArea;
+        private System.Windows.Forms.FlowLayoutPanel flpChatIA;
+        private System.Windows.Forms.TextBox txtChatIAResposta;
+        private System.Windows.Forms.PictureBox picChatIAEnviar;
 
         // [CORREÇÃO]: Removi todas as variáveis "fantasmas" daqui, como 'lblEncerrados', 'chtResumoStatus', etc.
     }
