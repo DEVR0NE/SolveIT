@@ -27,6 +27,9 @@ namespace SistemaLogin.Data
     public class Chamado
     {
         public int ID { get; set; }
+        public DateTime? DataCancelamento { get; set; } //tempo para reverter o cancelamento do chamado
+        public string ComentarioFeedback { get; set; } // NOVO
+        public string Resolvido { get; set; } // NOVO (Sim/Não)
         public string Titulo { get; set; }
         public string Descricao { get; set; }
         public string TelaFone { get; set; } // (Campo antigo, mantido)
@@ -315,7 +318,7 @@ namespace SistemaLogin.Data
             {
                 conexao.Open();
 
-                // 1. Cria a tabela se ela não existir (para bancos novos)
+                // 1. Cria a tabela se não existir
                 string sql = @"
         IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Chamados' AND xtype='U')
         CREATE TABLE Chamados (
@@ -331,7 +334,8 @@ namespace SistemaLogin.Data
             AtribuidoA NVARCHAR(100),
             Avaliacao NVARCHAR(50) NULL,
             EmailContato NVARCHAR(100) NULL, 
-            Imagem VARBINARY(MAX) NULL
+            Imagem VARBINARY(MAX) NULL,
+            DataCancelamento DATETIME NULL 
         );";
 
                 using (var comando = new SqlCommand(sql, conexao))
@@ -339,19 +343,30 @@ namespace SistemaLogin.Data
                     comando.ExecuteNonQuery();
                 }
 
-                // 2. ATUALIZAÇÃO AUTOMÁTICA: Adiciona a coluna EmailContato se ela faltar
+                // 2. ATUALIZAÇÃO AUTOMÁTICA: Adiciona DataCancelamento se faltar
+                string sqlAlterData = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Chamados' AND COLUMN_NAME = 'DataCancelamento') ALTER TABLE Chamados ADD DataCancelamento DATETIME NULL";
+                using (var comando = new SqlCommand(sqlAlterData, conexao))
+                {
+                    comando.ExecuteNonQuery();
+                }
+
+                // 3. Outras colunas (Email, Imagem...)
                 string sqlAlterEmail = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Chamados' AND COLUMN_NAME = 'EmailContato') ALTER TABLE Chamados ADD EmailContato NVARCHAR(100) NULL";
                 using (var comando = new SqlCommand(sqlAlterEmail, conexao))
                 {
                     comando.ExecuteNonQuery();
                 }
 
-                // 3. ATUALIZAÇÃO AUTOMÁTICA: Adiciona a coluna Imagem se ela faltar
                 string sqlAlterImagem = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Chamados' AND COLUMN_NAME = 'Imagem') ALTER TABLE Chamados ADD Imagem VARBINARY(MAX) NULL";
                 using (var comando = new SqlCommand(sqlAlterImagem, conexao))
                 {
                     comando.ExecuteNonQuery();
                 }
+                string sqlAlterComentario = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Chamados' AND COLUMN_NAME = 'ComentarioFeedback') ALTER TABLE Chamados ADD ComentarioFeedback NVARCHAR(MAX) NULL";
+                using (var cmd = new SqlCommand(sqlAlterComentario, conexao)) { cmd.ExecuteNonQuery(); }
+
+                string sqlAlterResolvido = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Chamados' AND COLUMN_NAME = 'Resolvido') ALTER TABLE Chamados ADD Resolvido NVARCHAR(10) NULL";
+                using (var cmd = new SqlCommand(sqlAlterResolvido, conexao)) { cmd.ExecuteNonQuery(); }
             }
         }
 
@@ -1177,22 +1192,63 @@ namespace SistemaLogin.Data
         /// </summary>
         public static void CriarNotificacao(int usuarioIdPara, string mensagem, int? idChamado)
         {
-            // Garante que a tabela exista antes de tentar inserir
-            CriarTabelaNotificacoes();
+            // Garante que a tabela exista
+            CriarTabelaNotificacoes();
 
             using (var conexao = GetConnection())
             {
                 conexao.Open();
-                string sql = @"INSERT INTO Notificacoes (UsuarioIdPara, Mensagem, Lida, DataCriacao, IdChamado) 
-                               VALUES (@UsuarioIdPara, @Mensagem, 0, @DataCriacao, @IdChamado)";
-                using (var comando = new SqlCommand(sql, conexao))
+
+                // 1. LÓGICA DE AGRUPAMENTO (O PULO DO GATO)
+                // Verificamos se já existe uma notificação NÃO LIDA (Lida=0) para este mesmo usuário e chamado.
+                string sqlCheck = "SELECT Id FROM Notificacoes WHERE UsuarioIdPara = @UsuarioIdPara AND IdChamado = @IdChamado AND Lida = 0";
+
+                int idExistente = -1;
+
+                // Só faz sentido agrupar se tiver um ID de chamado vinculado
+                if (idChamado != null)
                 {
-                    comando.Parameters.AddWithValue("@UsuarioIdPara", usuarioIdPara);
-                    comando.Parameters.AddWithValue("@Mensagem", mensagem);
-                    comando.Parameters.AddWithValue("@DataCriacao", DateTime.Now);
-                    // Lida com o IdChamado que pode ser nulo
-                    comando.Parameters.AddWithValue("@IdChamado", (object)idChamado ?? DBNull.Value);
-                    comando.ExecuteNonQuery();
+                    using (var cmdCheck = new SqlCommand(sqlCheck, conexao))
+                    {
+                        cmdCheck.Parameters.AddWithValue("@UsuarioIdPara", usuarioIdPara);
+                        cmdCheck.Parameters.AddWithValue("@IdChamado", idChamado);
+
+                        object result = cmdCheck.ExecuteScalar();
+                        if (result != null)
+                        {
+                            idExistente = Convert.ToInt32(result);
+                        }
+                    }
+                }
+
+                if (idExistente != -1)
+                {
+                    // 2. CENÁRIO A: JÁ EXISTE UMA NOTIFICAÇÃO PENDENTE
+                    // Em vez de criar outra, nós ATUALIZAMOS a existente (mudamos o texto e a data para 'Agora')
+                    // Assim ela sobe para o topo da lista e substitui a antiga.
+                    string sqlUpdate = "UPDATE Notificacoes SET Mensagem = @Mensagem, DataCriacao = @DataCriacao WHERE Id = @Id";
+                    using (var cmdUpdate = new SqlCommand(sqlUpdate, conexao))
+                    {
+                        cmdUpdate.Parameters.AddWithValue("@Mensagem", mensagem);
+                        cmdUpdate.Parameters.AddWithValue("@DataCriacao", DateTime.Now);
+                        cmdUpdate.Parameters.AddWithValue("@Id", idExistente);
+                        cmdUpdate.ExecuteNonQuery();
+                    }
+                }
+                else
+                {
+                    // 3. CENÁRIO B: NÃO EXISTE PENDÊNCIA (Ou é uma notificação sem chamado vinculado)
+                    // Cria uma nova normalmente.
+                    string sqlInsert = @"INSERT INTO Notificacoes (UsuarioIdPara, Mensagem, Lida, DataCriacao, IdChamado) 
+                               VALUES (@UsuarioIdPara, @Mensagem, 0, @DataCriacao, @IdChamado)";
+                    using (var cmdInsert = new SqlCommand(sqlInsert, conexao))
+                    {
+                        cmdInsert.Parameters.AddWithValue("@UsuarioIdPara", usuarioIdPara);
+                        cmdInsert.Parameters.AddWithValue("@Mensagem", mensagem);
+                        cmdInsert.Parameters.AddWithValue("@DataCriacao", DateTime.Now);
+                        cmdInsert.Parameters.AddWithValue("@IdChamado", (object)idChamado ?? DBNull.Value);
+                        cmdInsert.ExecuteNonQuery();
+                    }
                 }
             }
         }
@@ -1341,14 +1397,23 @@ namespace SistemaLogin.Data
                     NomeEmpresa = row["NomeEmpresa"].ToString(),
                     Solicitante = row["Solicitante"].ToString(),
                     AtribuidoA = row["AtribuidoA"] != DBNull.Value ? row["AtribuidoA"].ToString() : "Não Atribuído",
-                    Avaliacao = row.Table.Columns.Contains("Avaliacao") && row["Avaliacao"] != DBNull.Value ? row["Avaliacao"].ToString() : "-",
+
+                    // --- DADOS DE FEEDBACK ---
+                    Avaliacao = row.Table.Columns.Contains("Avaliacao") && row["Avaliacao"] != DBNull.Value ? row["Avaliacao"].ToString() : "",
+                    Resolvido = row.Table.Columns.Contains("Resolvido") && row["Resolvido"] != DBNull.Value ? row["Resolvido"].ToString() : "",
+                    ComentarioFeedback = row.Table.Columns.Contains("ComentarioFeedback") && row["ComentarioFeedback"] != DBNull.Value ? row["ComentarioFeedback"].ToString() : "",
+
                     EmailContato = row.Table.Columns.Contains("EmailContato") && row["EmailContato"] != DBNull.Value ? row["EmailContato"].ToString() : ""
                 };
 
-                // --- ADIÇÃO: Tenta ler a imagem se a coluna existir ---
                 if (row.Table.Columns.Contains("Imagem") && row["Imagem"] != DBNull.Value)
                 {
                     c.Imagem = (byte[])row["Imagem"];
+                }
+
+                if (row.Table.Columns.Contains("DataCancelamento") && row["DataCancelamento"] != DBNull.Value)
+                {
+                    c.DataCancelamento = Convert.ToDateTime(row["DataCancelamento"]);
                 }
 
                 listaChamados.Add(c);
@@ -1407,5 +1472,189 @@ namespace SistemaLogin.Data
             }
             return null; // Retorna nulo se não achar nada
         }
+        // Marca como excluído (Soft Delete)
+        public static void CancelarChamadoSuave(int idChamado)
+        {
+            // 1. PRIMEIRO: Garante que a coluna existe
+            CriarTabelaChamados();
+
+            // 2. DEPOIS: Executa o Update
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = "UPDATE Chamados SET Status = 'Excluido', DataCancelamento = @Data WHERE Id = @Id";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@Data", DateTime.Now);
+                    comando.Parameters.AddWithValue("@Id", idChamado);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // Restaura o chamado
+        public static void RestaurarChamado(int idChamado)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                // Volta para Aberto e limpa a data de cancelamento
+                string sql = "UPDATE Chamados SET Status = 'Aberto', DataCancelamento = NULL WHERE Id = @Id";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@Id", idChamado);
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // (Opcional) Exclusão Definitiva - se passar os 10 min e você quiser limpar do banco
+        public static void ExcluirDefinitivamente(int idChamado)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                // Apaga mensagens primeiro (FK)
+                using (var cmdMsg = new SqlCommand("DELETE FROM Mensagens WHERE IdChamado = @Id", conexao))
+                {
+                    cmdMsg.Parameters.AddWithValue("@Id", idChamado);
+                    cmdMsg.ExecuteNonQuery();
+                }
+                // Apaga o chamado
+                using (var cmdChamado = new SqlCommand("DELETE FROM Chamados WHERE Id = @Id", conexao))
+                {
+                    cmdChamado.Parameters.AddWithValue("@Id", idChamado);
+                    cmdChamado.ExecuteNonQuery();
+                }
+            }
+        }
+        // Em Database.cs
+
+        public static void AtribuirEEditarChamado(int idChamado, string nomeAgente, string novoStatus, string titulo, string solicitante, string descricao)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+
+                // Atualiza Agente, Status E TAMBÉM Título, Solicitante e Descrição
+                string sql = @"UPDATE Chamados 
+                       SET AtribuidoA = @NomeAgente, 
+                           Status = @NovoStatus,
+                           Titulo = @Titulo,
+                           Solicitante = @Solicitante,
+                           Descricao = @Descricao
+                       WHERE Id = @IdChamado";
+
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@NomeAgente", nomeAgente);
+                    comando.Parameters.AddWithValue("@NovoStatus", novoStatus);
+                    comando.Parameters.AddWithValue("@Titulo", titulo);
+                    comando.Parameters.AddWithValue("@Solicitante", solicitante);
+                    comando.Parameters.AddWithValue("@Descricao", descricao);
+                    comando.Parameters.AddWithValue("@IdChamado", idChamado);
+
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+        public static void LiberarChamado(int idChamado, string nomeAgente, string motivo)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+
+                // 1. Atualiza o chamado (Remove agente e volta para Aberto)
+                string sqlUpdate = "UPDATE Chamados SET AtribuidoA = NULL, Status = 'Aberto' WHERE Id = @Id";
+                using (var cmdUpdate = new SqlCommand(sqlUpdate, conexao))
+                {
+                    cmdUpdate.Parameters.AddWithValue("@Id", idChamado);
+                    cmdUpdate.ExecuteNonQuery();
+                }
+
+                // 2. Registra no histórico do chat (Log do Sistema)
+                string textoLog = $"--- CHAMADO LIBERADO ---\nDevolvido por: {nomeAgente}\nMotivo: {motivo}";
+                // Chama seu método existente de salvar mensagem
+                SalvarMensagem(idChamado, "SISTEMA", textoLog, "Sistema");
+
+                // --- 3. NOVA PARTE: NOTIFICAR TODOS OS ADMINS ---
+
+                // A) Busca a lista de IDs de quem é Admin
+                List<int> idsAdmins = new List<int>();
+                string sqlAdmins = "SELECT Id FROM Usuarios WHERE Role = 'admin' OR Role = 'adm'";
+
+                using (var cmdAdmins = new SqlCommand(sqlAdmins, conexao))
+                {
+                    using (var reader = cmdAdmins.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            idsAdmins.Add(reader.GetInt32(0));
+                        }
+                    }
+                }
+
+                // B) Cria a notificação para cada Admin encontrado
+                // Mensagem: "O Agente X liberou o chamado #123. Motivo: ..."
+                string textoNotificacao = $"O Agente {nomeAgente} liberou o chamado #{idChamado}. Motivo: {motivo}";
+
+                foreach (int idAdmin in idsAdmins)
+                {
+                    // Evita notificar o próprio agente se ele também for admin (opcional)
+                    // Mas geralmente o Admin quer saber de tudo, então mandamos pra todos.
+                    CriarNotificacao(idAdmin, textoNotificacao, idChamado);
+                }
+            }
+        }
+        public static void SalvarFeedback(int idChamado, string avaliacao, string resolvido, string comentario, string nomeUsuario)
+        {
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+
+                // 1. Salva o feedback no chamado
+                string sql = "UPDATE Chamados SET Avaliacao = @Avaliacao, Resolvido = @Resolvido, ComentarioFeedback = @Comentario WHERE Id = @Id";
+                using (var cmd = new SqlCommand(sql, conexao))
+                {
+                    cmd.Parameters.AddWithValue("@Avaliacao", avaliacao); // Ex: "5 Estrelas"
+                    cmd.Parameters.AddWithValue("@Resolvido", resolvido); // Ex: "Sim"
+                    cmd.Parameters.AddWithValue("@Comentario", comentario);
+                    cmd.Parameters.AddWithValue("@Id", idChamado);
+                    cmd.ExecuteNonQuery();
+                }
+
+                // 2. Descobre quem é o Agente desse chamado para notificar
+                string nomeAgente = "";
+                using (var cmdBusca = new SqlCommand("SELECT AtribuidoA FROM Chamados WHERE Id = @Id", conexao))
+                {
+                    cmdBusca.Parameters.AddWithValue("@Id", idChamado);
+                    object result = cmdBusca.ExecuteScalar();
+                    if (result != DBNull.Value) nomeAgente = result.ToString();
+                }
+
+                // 3. Notifica o AGENTE (se existir)
+                if (!string.IsNullOrEmpty(nomeAgente) && nomeAgente != "Não Atribuído")
+                {
+                    int idAgente = BuscarIdUsuarioPorNome(nomeAgente);
+                    if (idAgente > 0)
+                    {
+                        CriarNotificacao(idAgente, $"O usuário {nomeUsuario} avaliou o chamado #{idChamado}: {avaliacao} - {resolvido}", idChamado);
+                    }
+                }
+
+                // 4. Notifica TODOS OS ADMINS
+                List<int> admins = BuscarIdsDeProfissionais(); // Seu método que busca admins
+                foreach (int idAdmin in admins)
+                {
+                    // Evita notificar o agente duas vezes se ele for admin
+                    int idAgente = BuscarIdUsuarioPorNome(nomeAgente);
+                    if (idAdmin != idAgente)
+                    {
+                        CriarNotificacao(idAdmin, $"Novo Feedback no chamado #{idChamado} (Nota: {avaliacao}).", idChamado);
+                    }
+                }
+            }
+        }
+
     }
 }
