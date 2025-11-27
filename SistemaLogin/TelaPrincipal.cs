@@ -424,6 +424,7 @@ namespace SistemaLogin
         {
             MostrarPainel(pnlTodosOsChamados);
             CarregarTodosOsChamados();
+            CarregarFiltrosADM();
         }
 
         private void label5_Click(object sender, EventArgs e) // Relatórios
@@ -1216,6 +1217,27 @@ namespace SistemaLogin
             }
         }
 
+        private void CarregarFiltrosADM()
+        {
+            try
+            {
+                // Seu código original: usa o CarregarComboBoxFiltro que você já tem
+                CarregarComboBoxFiltro(cmbPrioridade, "Prioridade");
+                CarregarComboBoxFiltro(cmbCategoria, "Categoria");
+                CarregarComboBoxFiltro(cmbSolicitante, "Solicitante");
+                CarregarComboBoxFiltro(cmbStatus, "Status");
+                CarregarComboBoxFiltro(cmbEmpresa, "NomeEmpresa");
+                CarregarComboBoxFiltro(cmbAtribuidoA, "AtribuidoA");
+
+                // Exibe o painel de filtros (que está dentro do pnlTodosChamados)
+                if (pnlFiltros != null) pnlFiltros.Visible = true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erro ao carregar filtros: " + ex.Message);
+            }
+        }
+
         // --- Filtros do ADMIN/AGENTE ---
         private void btnFiltroAplicar_Click(object sender, EventArgs e)
         {
@@ -1729,12 +1751,12 @@ namespace SistemaLogin
 
                 IEnumerable<Chamado> query = _todosChamadosCache;
 
-                string prioridade = TdsPrioridade?.Text?.Trim();
-                string categoria = TdsCategoria?.Text?.Trim();
-                string status = TdsStatus?.Text?.Trim();
-                string empresa = TdsEmpresa?.Text?.Trim();
-                string atribuidoA = TdsAtribuidoA?.Text?.Trim();
-                string solicitante = TdsSolicitante?.Text?.Trim();
+                string prioridade = cmbPrioridade?.Text?.Trim();
+                string categoria = cmbCategoria?.Text?.Trim();
+                string status = cmbStatus?.Text?.Trim();
+                string empresa = cmbEmpresa?.Text?.Trim();
+                string atribuidoA = cmbAtribuidoA?.Text?.Trim();
+                string solicitante = cmbSolicitante?.Text?.Trim();
 
                 if (!string.IsNullOrEmpty(prioridade))
                 {
@@ -1789,13 +1811,14 @@ namespace SistemaLogin
         private void BtnLimparConfiguracoes_Click(object sender, EventArgs e)
         {
             try
-            {
-                if (TdsPrioridade != null) TdsPrioridade.Text = "";
-                if (TdsCategoria != null) TdsCategoria.Text = "";
-                if (TdsStatus != null) TdsStatus.Text = "";
-                if (TdsEmpresa != null) TdsEmpresa.Text = "";
-                if (TdsAtribuidoA != null) TdsAtribuidoA.Text = "";
-                if (TdsSolicitante != null) TdsSolicitante.Text = "";
+            { 
+           
+                if (cmbPrioridade != null) cmbPrioridade.Text = "";
+                if (cmbCategoria != null) cmbCategoria.Text = "";
+                if (cmbStatus != null) cmbStatus.Text = "";
+                if (cmbEmpresa != null) cmbEmpresa.Text = "";
+                if (cmbAtribuidoA != null) cmbAtribuidoA.Text = "";
+                if (cmbSolicitante != null) cmbSolicitante.Text = "";
 
                 if (TdsDataTime != null)
                 {
@@ -1893,6 +1916,10 @@ namespace SistemaLogin
                     chtResumoStatus.Series.Clear();
                     chtResumoStatus.Series.Add(nomeSeriePizza);
                     chtResumoStatus.Series[nomeSeriePizza].ChartType = SeriesChartType.Pie;
+                    chtResumoStatus.Series[nomeSeriePizza].Label = "#PERCENT{P1}";
+                    chtResumoStatus.Series[nomeSeriePizza]["PieLineColor"] = "Gray";
+                    chtResumoStatus.Series[nomeSeriePizza]["PieLabelStyle"] = "Outside";
+                    chtResumoStatus.Series[nomeSeriePizza].LegendText = "#VALX";
                     chtResumoStatus.Series[nomeSeriePizza].Points.Clear();
 
                     if (abertos > 0) chtResumoStatus.Series[nomeSeriePizza].Points.AddXY("Aberto", abertos);
@@ -3123,6 +3150,50 @@ namespace SistemaLogin
 
             // Se o usuário apertar Shift + Enter, o 'if' acima vai falhar,
             // e o textbox vai fazer a ação padrão (que é criar uma nova linha)
+        }
+
+        private void chtResumoStatus_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void TdsAtribuidoA_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void btnTdsLimpar_Click(object sender, EventArgs e)
+        {
+            {
+                try
+                {
+                    // 1. RESETAR TODOS OS COMBOBOXES para o índice 0 ("Selecione")
+                    cmbPrioridade.SelectedIndex = 0;
+                    cmbCategoria.SelectedIndex = 0;
+                    cmbSolicitante.SelectedIndex = 0;
+                    cmbStatus.SelectedIndex = 0;
+                    cmbEmpresa.SelectedIndex = 0;
+                    cmbAtribuidoA.SelectedIndex = 0;
+
+                    // 2. RESETAR O DATEPICKER
+                    isDataFiltroSelecionada = false;
+                    dtpFiltroData.CustomFormat = "Insira as datas";
+                    dtpFiltroData.Value = DateTime.Now; // Volta para a data atual
+
+                    // 3. RECARREGAR A LISTA COMPLETA
+                    CarregarTodosOsChamados();
+
+                    // 4. Fechar o painel de filtros
+                    pnlFiltros.Visible = false;
+
+                }
+
+
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Erro ao limpar os filtros: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
         }
     } // Fim da classe TelaPrincipal
 } // Fim do namespace
