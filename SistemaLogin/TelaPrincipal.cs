@@ -21,6 +21,15 @@ namespace SistemaLogin
 {
     public partial class TelaPrincipal : Form
     {
+        // --- Variáveis do Visualizador de Imagem (Overlay) ---
+        private Panel pnlOverlayImagem;      // O fundo escuro
+        private PictureBox picImagemFull;    // A imagem grande
+        private Button btnFecharOverlay;     // Botão X
+        private float _zoomAtual = 1.0f;     // Nível do zoom
+        private Image _imagemOriginalOverlay; // Guarda a imagem original para recálculo
+        private Point _posicaoArrasto;       // Para arrastar a imagem (opcional, mas bom ter)
+        private bool _arrastando = false;
+
         private UsuarioLogado usuarioLogado;
         private int _idChamadoParaEditar = -1; 
         private byte[] novaFotoPerfil = null;
@@ -59,20 +68,28 @@ namespace SistemaLogin
 
         public TelaPrincipal(UsuarioLogado usuario)
         {
+
+            if (dtpFiltroEncData != null)
+            {
+                dtpFiltroEncData.ShowCheckBox = true; // Mostra a caixinha
+                dtpFiltroEncData.Checked = false;     // Começa desmarcado (sem filtro)
+            }
+
+            if (dtpFiltroData != null)
+            {
+                dtpFiltroData.ShowCheckBox = true; // Mostra a caixinha
+                dtpFiltroData.Checked = false;     // Começa desmarcado
+            }
+
             InitializeComponent();
 
             InicializarIA();
-            
+
+            ConfigurarVisualizadorOverlay();
 
             dgvChamadosAtribuidos.CellClick += dgvChamadosAtribuidos_CellClick;
             slaTimer.Tick += slaTimer_Tick;
             txtChatIAResposta.KeyDown += txtChatIAResposta_KeyDown;
-
-            if (lnkSelecionarArquivo != null)
-            {
-                lnkSelecionarArquivo.Click += lnkSelecionarArquivo_Click;
-            }
-          
 
             this.usuarioLogado = usuario;
             SetupPermissoes();
@@ -486,49 +503,68 @@ namespace SistemaLogin
 
         private void btnConfirmarChamado_Click(object sender, EventArgs e)
         {
+            // Validação básica
             if (string.IsNullOrWhiteSpace(txtTituloChamado.Text) || txtTituloChamado.Text == PlaceholderTitulo)
             {
-                MessageBox.Show("Por favor, preencha todos os campos com asterisco (*).", "Campos Obrigatórios", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Por favor, preencha o Título.", "Campos Obrigatórios", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             try
             {
-                string solicitanteNome = this.usuarioLogado.Nome;
+                // 1. PREPARAR A IMAGEM
+                byte[] imagemBytes = null;
 
-                // ### ATUALIZADO: Captura o ID do novo chamado ###
-                int novoChamadoId = Database.AbrirChamado(
-                txtTituloChamado.Text,
-                solicitanteNome,
-                cmbPrioridadeChamado.Text,    // <-- Estava faltando
-                cmbCategoriaChamado.Text,    // <-- Estava faltando
-                txtEmailContato.Text,
-                txtDescricaoChamado.Text,
-                this.usuarioLogado.NomeEmpresa
-                );
-
-                // ### INÍCIO DA LÓGICA DE NOTIFICAÇÃO ###
-                // 1. Notifica o próprio usuário
-                Database.CriarNotificacao(this.usuarioLogado.ID, $"Seu chamado #{novoChamadoId} foi registrado com sucesso.", novoChamadoId);
-
-                // 2. Notifica todos os Admins/Agentes se for Urgente
-                if (cmbPrioridadeChamado.Text.ToLower() == "urgente")
+                // Verifica se tem algo escrito no textBox4 E se o arquivo existe no computador
+                if (!string.IsNullOrEmpty(textBox4.Text) && File.Exists(textBox4.Text))
                 {
-                    List<int> idsProfissionais = Database.BuscarIdsDeProfissionais();
-                    foreach (int adminId in idsProfissionais)
+                    try
                     {
-                        Database.CriarNotificacao(adminId, $"Chamado URGENTE #{novoChamadoId} aberto por {solicitanteNome}.", novoChamadoId);
+                        // Transforma o arquivo (caminho) em dados (bytes)
+                        imagemBytes = File.ReadAllBytes(textBox4.Text);
+                    }
+                    catch (Exception exImg)
+                    {
+                        MessageBox.Show("Erro ao ler a imagem selecionada: " + exImg.Message);
+                        return; // Para aqui se a imagem estiver corrompida
                     }
                 }
 
+                // 2. SALVAR NO BANCO (Passando a imagemBytes)
+                int novoChamadoId = Database.AbrirChamado(
+                    txtTituloChamado.Text,
+                    this.usuarioLogado.Nome, // Solicitante
+                    cmbPrioridadeChamado.Text,
+                    cmbCategoriaChamado.Text,
+                    txtEmailContato.Text,
+                    txtDescricaoChamado.Text,
+                    this.usuarioLogado.NomeEmpresa,
+                    imagemBytes // <--- AQUI ESTÁ O SEGREDO! Estamos enviando a imagem agora.
+                );
+
+                // 3. NOTIFICAR E LIMPAR
+                Database.CriarNotificacao(this.usuarioLogado.ID, $"Chamado #{novoChamadoId} criado.", novoChamadoId);
+
+                // Notifica os admins se for Urgente
+                if (cmbPrioridadeChamado.Text.ToLower() == "urgente")
+                {
+                    List<int> ids = Database.BuscarIdsDeProfissionais();
+                    foreach (int id in ids) Database.CriarNotificacao(id, $"URGENTE: Novo chamado #{novoChamadoId}.", novoChamadoId);
+                }
+
+                MessageBox.Show("Chamado aberto com sucesso!");
+
+                // Limpa os campos
                 LimparCamposAbrirChamado();
+                textBox4.Text = ""; // Limpa o campo do arquivo também
+
+                // Atualiza a tela
                 CarregarChamadosNovos();
-                CarregarChamadosAtribuidos();
                 MostrarPainel(pnlDashboard);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ocorreu um erro ao salvar o chamado: " + ex.Message, "Erro de Banco de Dados", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Erro ao salvar chamado: " + ex.Message);
             }
         }
 
@@ -585,6 +621,7 @@ namespace SistemaLogin
         {
             lblBoasVindas1.Text = this.usuarioLogado.Nome;
 
+            // --- 1. Preenchimento de Dados Básicos ---
             txtPerfilNomeUsuario.Text = this.usuarioLogado.Login;
             if (string.IsNullOrWhiteSpace(txtPerfilNomeUsuario.Text))
             {
@@ -602,6 +639,7 @@ namespace SistemaLogin
                 txtPerfilTelefone.ForeColor = Color.Gray;
             }
 
+            // --- 2. Definição do Texto da Área ---
             string role = this.usuarioLogado.Role.ToLower();
             if (role == "admin" || role == "adm" || role == "agente")
             {
@@ -614,9 +652,37 @@ namespace SistemaLogin
 
             txtPerfilDataCadastro.Text = this.usuarioLogado.DataCadastro.ToString("dd/MM/yyyy");
 
-            txtPerfilNomeUsuario.ReadOnly = false;
-            txtPerfilEmail.ReadOnly = true;
+            // --- 3. LÓGICA DE PERMISSÕES (ATUALIZADO AQUI) ---
 
+            // Email sempre bloqueado, Login sempre liberado (ou conforme sua regra)
+            txtPerfilEmail.ReadOnly = true;
+            txtPerfilNomeUsuario.ReadOnly = false;
+
+            // Verifica se é Administrador
+            bool isAdmin = (role == "admin" || role == "adm");
+
+            if (isAdmin)
+            {
+                // ADMIN: Pode editar Área e Data
+                txtPerfilArea.ReadOnly = false;
+                txtPerfilDataCadastro.ReadOnly = false;
+
+                // Cursor normal de texto para indicar que pode editar
+                txtPerfilArea.Cursor = Cursors.IBeam;
+                txtPerfilDataCadastro.Cursor = Cursors.IBeam;
+            }
+            else
+            {
+                // OUTROS: Bloqueado
+                txtPerfilArea.ReadOnly = true;
+                txtPerfilDataCadastro.ReadOnly = true;
+
+                // Cursor de bloqueio (símbolo de proibido)
+                txtPerfilArea.Cursor = Cursors.No;
+                txtPerfilDataCadastro.Cursor = Cursors.No;
+            }
+
+            // --- 4. Carregamento da Foto ---
             this.novaFotoPerfil = this.usuarioLogado.FotoPerfil;
             System.Drawing.Image fotoAtual = BytesParaImagem(this.novaFotoPerfil);
 
@@ -631,6 +697,7 @@ namespace SistemaLogin
                 if (lblPlaceholderFoto != null) lblPlaceholderFoto.Visible = true;
             }
 
+            // --- 5. Badge do Cargo ---
             if (lblPerfilCargo != null)
             {
                 lblPerfilCargo.ForeColor = Color.White;
@@ -653,6 +720,7 @@ namespace SistemaLogin
                 }
             }
 
+            // Reaplica formatação dos placeholders
             txtPerfilNomeUsuario_Leave(null, null);
             txtPerfilNomeCompleto_Leave(null, null);
             txtPerfilEmail_Leave(null, null);
@@ -680,12 +748,14 @@ namespace SistemaLogin
         {
             try
             {
+                // --- 1. Coleta de Dados Básicos ---
                 string novoNome = txtPerfilNomeCompleto.Text;
                 string novoTelefone = txtPerfilTelefone.Text;
                 if (novoTelefone == PlaceholderPerfilTelefone) novoTelefone = "";
 
                 string novoLogin = txtPerfilNomeUsuario.Text.Trim();
 
+                // Validações
                 if (string.IsNullOrWhiteSpace(novoLogin) || novoLogin == PlaceholderPerfilNomeUsuario)
                 {
                     MessageBox.Show("O campo 'Nome de Usuário (Login)' não pode ficar vazio.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -693,40 +763,74 @@ namespace SistemaLogin
                 }
                 if (novoLogin.Length < 3)
                 {
-                    MessageBox.Show("O 'Nome de Usuário (Login)' deve ter pelo menos 3 caracteres.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("O 'Nome de Usuário' deve ter pelo menos 3 caracteres.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-
                 novoLogin = Regex.Replace(novoLogin.ToLower(), @"[^a-z0-9_.-]+", "");
                 txtPerfilNomeUsuario.Text = novoLogin;
 
+                // --- 2. Lógica dos Campos Especiais (Area e Data) ---
+                string role = this.usuarioLogado.Role.ToLower();
+                bool isAdmin = (role == "admin" || role == "adm");
 
+                string novaArea;
+                DateTime novaData;
+
+                if (isAdmin)
+                {
+                    // Se é Admin, pega o que ele escreveu na tela
+                    novaArea = txtPerfilArea.Text;
+
+                    // Tenta converter a data digitada. Se der erro, mantém a original.
+                    if (!DateTime.TryParse(txtPerfilDataCadastro.Text, out novaData))
+                    {
+                        novaData = this.usuarioLogado.DataCadastro;
+                        MessageBox.Show("Data inválida inserida. A data original será mantida.", "Aviso");
+                    }
+                }
+                else
+                {
+                    // Se NÃO é Admin, mantém os dados originais (ignora o que está na tela)
+                    novaArea = this.usuarioLogado.Area; // Ou mantém a lógica antiga de "Help Desk"
+                    if (string.IsNullOrEmpty(novaArea)) novaArea = txtPerfilArea.Text; // Fallback
+
+                    novaData = this.usuarioLogado.DataCadastro;
+                }
+
+                // --- 3. Salvar no Banco ---
                 Database.AtualizarPerfilUsuario(
                     this.usuarioLogado.Email,
                     novoNome,
                     novoTelefone,
                     this.novaFotoPerfil,
-                    novoLogin
+                    novoLogin,
+                    novaArea,  // Passando a área
+                    novaData   // Passando a data
                 );
 
+                // --- 4. Atualizar a Memória (UsuarioLogado) ---
+                // Isso é importante para que a tela não volte ao valor antigo sem precisar relogar
                 this.usuarioLogado.Nome = novoNome;
                 this.usuarioLogado.Telefone = novoTelefone;
                 this.usuarioLogado.FotoPerfil = this.novaFotoPerfil;
                 this.usuarioLogado.Login = novoLogin;
+                this.usuarioLogado.Area = novaArea;
+                this.usuarioLogado.DataCadastro = novaData;
 
                 lblBoasVindas.Text = "Olá, " + this.usuarioLogado.Nome.Split(' ')[0];
+
                 MessageBox.Show("Perfil atualizado com sucesso!", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 MostrarPainel(pnlDashboard);
             }
             catch (Exception ex)
             {
-                if (ex.Message.Contains("Login"))
+                if (ex.Message.Contains("Login") || ex.Message.Contains("uso"))
                 {
-                    MessageBox.Show(ex.Message, "Erro ao Salvar", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(ex.Message, "Erro de Validação", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
                 {
-                    MessageBox.Show("Erro ao salvar as alterações do perfil: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Erro ao salvar as alterações: " + ex.Message, "Erro Crítico", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -999,32 +1103,45 @@ namespace SistemaLogin
             // --- LÓGICA DO AGENTE (clicando em qualquer célula) ---
             else if (role == "agente")
             {
+                // Pega os dados da linha clicada
                 int idDoChamado = Convert.ToInt32(dgvNovosChamados.Rows[e.RowIndex].Cells["colId"].Value);
                 string tituloChamado = dgvNovosChamados.Rows[e.RowIndex].Cells["colTitulo"].Value.ToString();
+
+                // IMPORTANTE: Precisamos pegar o nome do Solicitante que está na grid (pode estar oculto ou visível)
+                // Certifique-se que a coluna se chama "colSolicitante" ou use o DataBoundItem
+                var chamadoItem = dgvNovosChamados.Rows[e.RowIndex].DataBoundItem as Chamado;
+                string nomeSolicitante = chamadoItem.Solicitante;
+
                 string nomeDoAgente = this.usuarioLogado.Nome;
 
                 DialogResult confirma = MessageBox.Show(
                   $"Você deseja atribuir o chamado #{idDoChamado} ({tituloChamado}) para você mesmo?",
                   "Confirmar Atribuição",
                   MessageBoxButtons.YesNo,
-                 MessageBoxIcon.Question
+                  MessageBoxIcon.Question
                 );
 
                 if (confirma == DialogResult.Yes)
                 {
                     Database.AtribuirChamado(idDoChamado, nomeDoAgente, "Em andamento");
 
-                    // ### INÍCIO DA LÓGICA DE NOTIFICAÇÃO ###
-                    // Notifica todos os Admins (menos o próprio agente que pegou)
-                    List<int> idsAdmins = Database.BuscarIdsDeProfissionais(); // (Poderia ser só Admins, mas vamos notificar todos)
+                    // --- [NOVO] NOTIFICA O USUÁRIO (DONO DO CHAMADO) ---
+                    int idDonoChamado = Database.BuscarIdUsuarioPorNome(nomeSolicitante);
+                    if (idDonoChamado > 0)
+                    {
+                        Database.CriarNotificacao(idDonoChamado, $"O Agente {nomeDoAgente} assumiu seu chamado #{idDoChamado}.", idDoChamado);
+                    }
+                    // ---------------------------------------------------
+
+                    // Notifica outros Admins (mantivemos sua lógica original aqui)
+                    List<int> idsAdmins = Database.BuscarIdsDeProfissionais();
                     foreach (int adminId in idsAdmins)
                     {
-                        if (adminId != this.usuarioLogado.ID) // Não notifica a si mesmo
+                        if (adminId != this.usuarioLogado.ID)
                         {
                             Database.CriarNotificacao(adminId, $"O Agente {nomeDoAgente} assumiu o chamado #{idDoChamado}.", idDoChamado);
                         }
                     }
-                    // ### FIM DA LÓGICA DE NOTIFICAÇÃO ###
 
                     CarregarChamadosNovos();
                     CarregarChamadosAtribuidos();
@@ -1243,24 +1360,31 @@ namespace SistemaLogin
         {
             try
             {
-                string recomendado = "Selecione";
-                string prioridade = (cmbFiltroPrioridade.SelectedIndex > 0) ? cmbFiltroPrioridade.Text : recomendado;
-                string categoria = (cmbFiltroCategoria.SelectedIndex > 0) ? cmbFiltroCategoria.Text : recomendado;
-                string solicitante = (cmbFiltroSolicitante.SelectedIndex > 0) ? cmbFiltroSolicitante.Text : recomendado;
-                string status = (cmbFiltroStatus.SelectedIndex > 0) ? cmbFiltroStatus.Text : recomendado;
-                string empresa = (cmbFiltroEmpresa.SelectedIndex > 0) ? cmbFiltroEmpresa.Text : recomendado;
-                string quemAtuou = (cmbFiltroQuemAtuou.SelectedIndex > 0) ? cmbFiltroQuemAtuou.Text : recomendado;
+                // Seus textos (mantendo a lógica de enviar vazio se for "Selecione")
+                string prioridade = (cmbFiltroPrioridade.SelectedIndex > 0) ? cmbFiltroPrioridade.Text : "";
+                string categoria = (cmbFiltroCategoria.SelectedIndex > 0) ? cmbFiltroCategoria.Text : "";
+                string solicitante = (cmbFiltroSolicitante.SelectedIndex > 0) ? cmbFiltroSolicitante.Text : "";
+                string status = (cmbFiltroStatus.SelectedIndex > 0) ? cmbFiltroStatus.Text : "";
+                string empresa = (cmbFiltroEmpresa.SelectedIndex > 0) ? cmbFiltroEmpresa.Text : "";
+                string quemAtuou = (cmbFiltroQuemAtuou.SelectedIndex > 0) ? cmbFiltroQuemAtuou.Text : "";
 
+                // --- CORREÇÃO DA DATA (ADMIN) ---
                 DateTime? data = null;
-                if (isDataFiltroSelecionada)
+
+                // Só filtra se a caixinha estiver marcada!
+                if (dtpFiltroData.Checked)
                 {
                     data = dtpFiltroData.Value;
                 }
+                // --------------------------------
 
+                // Chama o banco
                 DataTable dtFiltrado = Database.BuscarChamadosAtribuidosFiltrados(
                     prioridade, categoria, solicitante, status, empresa, quemAtuou, data);
 
+                // Atualiza a tela
                 dgvChamadosAtribuidos.DataSource = Database.ConverterDataTableParaLista(dtFiltrado);
+
                 pnlFiltros.Visible = false;
             }
             catch (Exception ex)
@@ -1271,6 +1395,7 @@ namespace SistemaLogin
 
         private void btnFiltroLimpar_Click(object sender, EventArgs e)
         {
+            // Reseta os combos
             cmbFiltroPrioridade.SelectedIndex = 0;
             cmbFiltroCategoria.SelectedIndex = 0;
             cmbFiltroSolicitante.SelectedIndex = 0;
@@ -1278,11 +1403,13 @@ namespace SistemaLogin
             cmbFiltroEmpresa.SelectedIndex = 0;
             cmbFiltroQuemAtuou.SelectedIndex = 0;
 
-            isDataFiltroSelecionada = false;
-            dtpFiltroData.CustomFormat = "Insira as datas";
+            // --- CORREÇÃO DA DATA ---
+            dtpFiltroData.Checked = false; // Desmarca a caixinha
             dtpFiltroData.Value = DateTime.Now;
+            // ------------------------
 
-            CarregarChamadosAtribuidos(); // Recarrega a lista original
+            // Recarrega tudo
+            CarregarChamadosAtribuidos();
             pnlFiltros.Visible = false;
         }
 
@@ -1305,44 +1432,58 @@ namespace SistemaLogin
         {
             try
             {
+                // Pega os textos
                 string prioridade = (cmbFiltroEncPrioridade.SelectedIndex > 0) ? cmbFiltroEncPrioridade.Text : "";
                 string categoria = (cmbFiltroEncCategoria.SelectedIndex > 0) ? cmbFiltroEncCategoria.Text : "";
                 string quemAtuou = (cmbFiltroEncQuemAtuou.SelectedIndex > 0) ? cmbFiltroEncQuemAtuou.Text : "";
                 string avaliacao = (cmbFiltroEncAvaliacao.SelectedIndex > 0) ? cmbFiltroEncAvaliacao.Text : "";
 
+                // --- CORREÇÃO DA DATA ---
                 DateTime? data = null;
-                if (isDataFiltroEncSelecionada)
+
+                // Verifica se a caixinha do calendário está marcada
+                if (dtpFiltroEncData.Checked)
                 {
                     data = dtpFiltroEncData.Value;
                 }
+                // ------------------------
 
+                // Chama o banco
                 DataTable dtFiltrado = Database.BuscarChamadosEncerradosFiltrados(
                     this.usuarioLogado.Nome,
-                    prioridade, categoria, quemAtuou, avaliacao, data);
+                    prioridade,
+                    categoria,
+                    quemAtuou,
+                    avaliacao,
+                    data);
 
+                // Atualiza a grid
                 dgvChamadosAtribuidos.DataSource = Database.ConverterDataTableParaLista(dtFiltrado);
 
+                // Esconde o painel
                 pnlFiltrosEncerrados.Visible = false;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erro ao aplicar filtros (Usuário): " + ex.Message);
+                MessageBox.Show("Erro ao aplicar filtros: " + ex.Message);
             }
         }
 
         private void lnkFiltroEncLimpar_Click(object sender, EventArgs e)
         {
+            // Reseta os combos
             cmbFiltroEncPrioridade.SelectedIndex = 0;
             cmbFiltroEncCategoria.SelectedIndex = 0;
             cmbFiltroEncQuemAtuou.SelectedIndex = 0;
             cmbFiltroEncAvaliacao.SelectedIndex = 0;
 
-            isDataFiltroEncSelecionada = false;
-            dtpFiltroEncData.CustomFormat = "Insira as datas";
+            // --- CORREÇÃO DA DATA ---
+            dtpFiltroEncData.Checked = false; // Desmarca a caixinha
             dtpFiltroEncData.Value = DateTime.Now;
+            // ------------------------
 
+            // Recarrega tudo
             CarregarChamadosAtribuidos();
-
             pnlFiltrosEncerrados.Visible = false;
         }
 
@@ -1469,63 +1610,66 @@ namespace SistemaLogin
 
         private void CarregarConversaDoChamado(Chamado chamado)
         {
+            LimparCampoDeResposta();
             _chamadoAbertoAtualmente = chamado; // Salva o chamado atual
 
             AtualizarLabelsDeTempo(); // Roda a lógica 1 vez imediatamente
-            slaTimer.Start();         // Começa a atualizar a cada segundo
+            slaTimer.Start();         // Começa a atualizar a cada segundo
 
-            // --- 1. PREENCHE O CABEÇALHO ---
-            // Título (Ex: "Chamado (ID 2004)")
-            if (lblConversaIdTitulo != null)
+            // --- 1. PREENCHE O CABEÇALHO ---
+            // Título (Ex: "Chamado (ID 2004)")
+            if (lblConversaIdTitulo != null)
             {
                 lblConversaIdTitulo.Text = "Chamado (ID " + chamado.ID.ToString() + ")";
             }
 
-            // Título principal
-            if (lblConversaTitulo != null)
+            // Título principal
+            if (lblConversaTitulo != null)
             {
                 lblConversaTitulo.Text = chamado.Titulo;
             }
 
-            // Informações do Solicitante
-            if (lblConversaSolicitanteInfo != null)
+            // Informações do Solicitante
+            if (lblConversaSolicitanteInfo != null)
             {
                 lblConversaSolicitanteInfo.Text = "Solicitante: " + chamado.Solicitante;
             }
 
-            // Informações do Agente
-            if (lblConversaAgenteInfo != null)
+            // Informações do Agente
+            if (lblConversaAgenteInfo != null)
             {
                 lblConversaAgenteInfo.Text = "Agente: " + chamado.AtribuidoA;
             }
 
-            // --- 2. CONFIGURA AS TAGS (STATUS E PRIORIDADE) ---
-            // Tag de Status
-            if (lblConversaStatus != null)
+            // --- 2. CONFIGURA AS TAGS (STATUS E PRIORIDADE) ---
+            // Tag de Status
+            if (lblConversaStatus != null)
             {
                 lblConversaStatus.Text = chamado.Status;
-                // Define a cor baseado no status
-                switch (chamado.Status.ToLower())
+                // Define a cor baseado no status
+                switch (chamado.Status.ToLower())
                 {
                     case "aberto":
                     case "reaberto":
                         lblConversaStatus.BackColor = Color.FromArgb(0, 122, 204); // Azul
-                        break;
+                        break;
                     case "em andamento":
                         lblConversaStatus.BackColor = Color.FromArgb(40, 167, 69); // Verde
-                        break;
+                        break;
                     case "encerrado":
                     case "resolvido":
+                    case "concluido":
+                    case "cancelado":
                         lblConversaStatus.BackColor = Color.FromArgb(108, 117, 125); // Cinza
-                        break;
+                        break;
                     default:
                         lblConversaStatus.BackColor = Color.Gray;
                         break;
                 }
             }
 
-            // Tag de Prioridade
-            if (lblConversaPrioridade != null)
+            // Tag de Prioridade
+            if (lblConversaPrioridade != null)
             {
                 lblConversaPrioridade.Text = chamado.Prioridade;
                 lblConversaPrioridade.ForeColor = Color.White;
@@ -1533,26 +1677,26 @@ namespace SistemaLogin
                 {
                     case "urgente":
                         lblConversaPrioridade.BackColor = Color.FromArgb(220, 53, 69); // Vermelho
-                        break;
+                        break;
                     case "alta":
                         lblConversaPrioridade.BackColor = Color.FromArgb(255, 160, 0); // Laranja
-                        break;
-                    case "média": // Corrigido de "media" para "média" para bater com a grid
-                    case "media":
+                        break;
+                    case "media":
+                    case "média":
                         lblConversaPrioridade.BackColor = Color.FromArgb(255, 220, 0); // Amarelo
-                        lblConversaPrioridade.ForeColor = Color.Black;
+                        lblConversaPrioridade.ForeColor = Color.Black;
                         break;
                     case "baixa":
                         lblConversaPrioridade.BackColor = Color.FromArgb(40, 167, 69); // Verde
-                        break;
+                        break;
                     default:
                         lblConversaPrioridade.BackColor = Color.Gray;
                         break;
                 }
             }
 
-            // --- 3. CARREGAR MENSAGENS ANTERIORES (ATUALIZADO) ---
-            if (pnlMensagensContainer != null)
+            // --- 3. CARREGAR MENSAGENS ANTERIORES ---
+            if (pnlMensagensContainer != null)
             {
                 pnlMensagensContainer.Controls.Clear();
             }
@@ -1562,27 +1706,28 @@ namespace SistemaLogin
                 return;
             }
 
+            // 1. Cria o CARD DETALHADO de abertura (com anexo) no topo:
+            CriaCardInicialDoChamado(chamado);
 
-            // 1. Adiciona a DESCRIÇÃO ORIGINAL como a primeira mensagem:
-            CriaCaixaDeMensagem(chamado.Solicitante, "Descrição", chamado.Descricao, chamado.Data);
-
-            // 2. Busca o histórico de MENSAGENS do banco
-            try
+            // 2. Busca o histórico de MENSAGENS do banco
+            try
             {
                 DataTable dtMensagens = Database.BuscarMensagens(chamado.ID);
 
                 if (dtMensagens != null && dtMensagens.Rows.Count > 0)
                 {
-                    // Loop para criar um card para cada mensagem
-                    foreach (DataRow row in dtMensagens.Rows)
+                    // Loop para criar um card para cada mensagem
+                    foreach (DataRow row in dtMensagens.Rows)
                     {
+                        // --- PEGA OS DADOS DO BANCO ---
+                        int idMsg = Convert.ToInt32(row["Id"]); // <--- [NOVO] Pegamos o ID da mensagem
                         string autor = row["AutorNome"].ToString();
                         string texto = row["Texto"].ToString();
                         DateTime data = Convert.ToDateTime(row["DataEnvio"]);
 
-                        // Define o tipo (Agente ou Cliente) para o label
-                        string tipoMensagem = "Mensagem";
-                        // Corrigido para lidar com nomes em maiúsculas/minúsculas
+                        // Define o tipo (Agente ou Cliente) para o label
+                        string tipoMensagem = "Mensagem";
+
                         if (autor.Equals(chamado.Solicitante, StringComparison.OrdinalIgnoreCase))
                         {
                             tipoMensagem = "Resposta do Cliente";
@@ -1592,8 +1737,8 @@ namespace SistemaLogin
                             tipoMensagem = "Resposta do Agente";
                         }
 
-                        // Chama o método que desenha o card da mensagem na tela
-                        CriaCaixaDeMensagem(autor, tipoMensagem, texto, data);
+                        // --- [ATUALIZADO] Chama o método passando o 'idMsg' no final ---
+                        CriaCaixaDeMensagem(autor, tipoMensagem, texto, data, idMsg);
                     }
                 }
             }
@@ -1603,84 +1748,133 @@ namespace SistemaLogin
             }
 
 
-            // --- 4. EXIBIR/OCULTAR BOTÕES DE AÇÃO (CORRIGIDO) ---
-            string role = this.usuarioLogado.Role.ToLower();
+            // --- 4. LÓGICA DE VISIBILIDADE DOS BOTÕES (ATUALIZADA) ---
 
-            // O botão "Enviar" (azul) deve ser visível para todos.
-            if (btnConversaEnviar != null)
+            string role = this.usuarioLogado.Role.ToLower();
+            bool isProfissional = (role == "admin" || role == "adm" || role == "agente");
+
+            // Verifica se o chamado está FECHADO (independente de maiúsculas/minúsculas)
+            string statusAtual = chamado.Status.ToLower();
+            bool isFechado = (statusAtual == "encerrado" || statusAtual == "concluido" || statusAtual == "cancelado" || statusAtual == "resolvido");
+
+            // --- CENÁRIO A: O CHAMADO ESTÁ ABERTO ---
+            if (!isFechado)
             {
-                btnConversaEnviar.Visible = true;
+                // Pode enviar mensagem
+                if (btnConversaEnviar != null) btnConversaEnviar.Visible = true;
+                if (txtConversaResposta != null) txtConversaResposta.Enabled = true;
+                if (lnkSelecionarArquivo != null) lnkSelecionarArquivo.Enabled = true;
+
+                // Admin/Agente podem Encerrar ou Cancelar
+                if (btnConversaEncerrarChamado != null) btnConversaEncerrarChamado.Visible = isProfissional;
+                if (btnConversaCancelarChamado != null) btnConversaCancelarChamado.Visible = isProfissional;
+
+                // Ninguém pode reabrir um chamado que já está aberto
+                if (btnConversaReabrirChamado != null) btnConversaReabrirChamado.Visible = false;
             }
-
-            // Os botões "Cancelar" (vermelho) e "Encerrar" (cinza)
-            // só devem aparecer para Admin ou Agente (baseado na sua segunda foto).
-            bool isProfissional = (role == "admin" || role == "adm" || role == "agente");
-
-            if (btnConversaCancelarChamado != null)
+            // --- CENÁRIO B: O CHAMADO ESTÁ FECHADO ---
+            else
             {
-                btnConversaCancelarChamado.Visible = isProfissional;
-            }
+                // Trava o envio de novas mensagens
+                if (btnConversaEnviar != null) btnConversaEnviar.Visible = false;
+                if (txtConversaResposta != null) txtConversaResposta.Enabled = false;
+                if (lnkSelecionarArquivo != null) lnkSelecionarArquivo.Enabled = false;
 
-            if (btnConversaEncerrarChamado != null)
-            {
-                btnConversaEncerrarChamado.Visible = isProfissional;
+                // Esconde os botões de encerrar (já está encerrado)
+                if (btnConversaEncerrarChamado != null) btnConversaEncerrarChamado.Visible = false;
+                if (btnConversaCancelarChamado != null) btnConversaCancelarChamado.Visible = false;
+
+                // MOSTRA O BOTÃO DE REABRIR (para quem tiver permissão)
+                if (btnConversaReabrirChamado != null)
+                {
+                    // Se quiser liberar para todos (usuário e admin):
+                    btnConversaReabrirChamado.Visible = true;
+
+                    // OU se quiser liberar SÓ para profissionais, use:
+                    // btnConversaReabrirChamado.Visible = isProfissional;
+                }
             }
         }
 
         // Este método cria um "card" de mensagem e o adiciona no painel rolável
-        private void CriaCaixaDeMensagem(string nome, string tipo, string texto, DateTime data)
+        private void CriaCaixaDeMensagem(string nome, string tipo, string texto, DateTime data, int idMensagem = -1)
         {
             if (pnlMensagensContainer == null) return;
 
-            // 1. O card principal (o fundo cinza claro)
-            Panel card = new Panel();
-            card.BackColor = Color.FromArgb(240, 240, 240); // Cor de fundo do card
-            card.Padding = new Padding(10);
+            // 1. Card Principal
+            Panel card = new Panel();
+            card.BackColor = Color.FromArgb(245, 245, 245);
+            card.Padding = new Padding(10);
             card.Margin = new Padding(20, 10, 20, 10);
-            card.Dock = DockStyle.Top; // Empilha no topo
-            card.AutoSize = true;
+            card.Dock = DockStyle.Top;
+            card.AutoSize = true;
 
-            // 2. O texto da mensagem (Descrição aqui...)
+            // 2. Header (Nome e Data)
+            Label lblInfo = new Label();
+            lblInfo.Text = $"{nome} ({tipo}) - {data.ToString("dd/MM HH:mm")}";
+            lblInfo.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
+            lblInfo.ForeColor = Color.Gray;
+            lblInfo.Dock = DockStyle.Top;
+
+            // 3. Texto da Mensagem
             Label lblMensagem = new Label();
             lblMensagem.Text = texto;
-            lblMensagem.Font = new Font("Segoe UI", 9F);
-            lblMensagem.Dock = DockStyle.Fill;
+            lblMensagem.Font = new Font("Segoe UI", 10F);
+            lblMensagem.Dock = DockStyle.Top;
             lblMensagem.AutoSize = true;
-            lblMensagem.Padding = new Padding(5);
-
-            // 3. O painel de cabeçalho da mensagem (Nome | Data)
-            Panel headerMsg = new Panel();
-            headerMsg.Dock = DockStyle.Top;
-            headerMsg.Height = 25;
-
-            // 4. O Label da data (20/04/2025 às 14h28)
-            Label lblData = new Label();
-            lblData.Text = data.ToString("dd/MM/yyyy 'às' HH:mm");
-            lblData.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
-            lblData.ForeColor = Color.Gray;
-            lblData.Dock = DockStyle.Right;
-            lblData.AutoSize = false;
-            lblData.TextAlign = ContentAlignment.MiddleRight;
-
-            // 5. O Label do nome (NomeCliente | Descrição)
-            Label lblNome = new Label();
-            lblNome.Text = nome + " | " + tipo;
-            lblNome.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblNome.Dock = DockStyle.Fill;
-            lblNome.AutoSize = false;
-            lblNome.TextAlign = ContentAlignment.MiddleLeft;
-
-            // --- Montagem ---
-            headerMsg.Controls.Add(lblNome);
-            headerMsg.Controls.Add(lblData);
+            lblMensagem.MaximumSize = new Size(pnlMensagensContainer.Width - 80, 0); // Quebra de linha
 
             card.Controls.Add(lblMensagem);
-            card.Controls.Add(headerMsg);
+            card.Controls.Add(lblInfo);
 
-            // Adiciona o card ao painel rolável
-            pnlMensagensContainer.Controls.Add(card);
-            card.BringToFront(); // Garante que o mais novo fique em cima (se Dock=Top)
-        }
+            // 4. BUSCAR E MOSTRAR ANEXOS (IMAGENS) DESTA MENSAGEM
+            if (idMensagem != -1)
+            {
+                DataTable dtAnexos = Database.BuscarAnexosPorMensagem(idMensagem);
+                if (dtAnexos.Rows.Count > 0)
+                {
+                    FlowLayoutPanel flowImagens = new FlowLayoutPanel();
+                    flowImagens.Dock = DockStyle.Top;
+                    flowImagens.AutoSize = true;
+                    flowImagens.FlowDirection = FlowDirection.LeftToRight;
+
+                    foreach (DataRow row in dtAnexos.Rows)
+                    {
+                        byte[] imgBytes = (byte[])row["DadosArquivo"];
+                        if (imgBytes != null && imgBytes.Length > 0)
+                        {
+                            PictureBox pic = new PictureBox();
+                            pic.Image = BytesParaImagem(imgBytes);
+                            pic.SizeMode = PictureBoxSizeMode.Zoom;
+                            pic.Size = new Size(100, 100); // Miniatura
+                            pic.Margin = new Padding(5);
+                            pic.BorderStyle = BorderStyle.FixedSingle;
+                            pic.Cursor = Cursors.Hand;
+
+                            // Clique para ampliar
+                            pic.Click += (s, e) => {
+                                Form preview = new Form();
+                                preview.Size = new Size(800, 600);
+                                preview.StartPosition = FormStartPosition.CenterScreen;
+                                PictureBox pFull = new PictureBox { Dock = DockStyle.Fill, Image = pic.Image, SizeMode = PictureBoxSizeMode.Zoom };
+                                preview.Controls.Add(pFull);
+                                preview.ShowDialog();
+                            };
+
+                            flowImagens.Controls.Add(pic);
+                        }
+                    }
+                    // Adiciona o painel de imagens DEPOIS do texto (por ser Dock=Top, adicionamos por último para ficar embaixo visualmente, ou invertemos a ordem de adição)
+                    // Como Dock=Top empilha de baixo pra cima no código, adicionamos o flowImagens primeiro no controls se quisermos ele no fundo, ou usamos BringToFront.
+                    // Vamos adicionar ao card:
+                    card.Controls.Add(flowImagens);
+                    flowImagens.BringToFront(); // Garante que fique abaixo do texto (visualmente)
+                }
+            }
+
+            pnlMensagensContainer.Controls.Add(card);
+            card.BringToFront(); // Para ordenar corretamente no painel de scroll
+        }
 
         private void openFileDialog1_FileOk(object sender, CancelEventArgs e) { }
         private void label13_Click(object sender, EventArgs e) { }
@@ -2349,6 +2543,7 @@ namespace SistemaLogin
 
         private void btnConversaVoltar_Click_1(object sender, EventArgs e)
         {
+            LimparCampoDeResposta();
             // Simplesmente chama o "MostrarPainel" para o painel principal
             MostrarPainel(pnlDashboard);
 
@@ -2423,76 +2618,94 @@ namespace SistemaLogin
 
         private void btnConversaEnviar_Click(object sender, EventArgs e)
         {
-            if (_chamadoAbertoAtualmente == null)
-            {
-                MessageBox.Show("Erro: Nenhum chamado está aberto.");
-                return;
-            }
+            // 1. Validações Iniciais
+            if (_chamadoAbertoAtualmente == null) return;
 
             string textoMensagem = txtConversaResposta.Text.Trim();
 
-            // Verifica se tem texto OU anexos
-            if (string.IsNullOrEmpty(textoMensagem) && _listaAnexos.Count == 0)
+            // Verifica se tem texto OU anexo
+            if (string.IsNullOrEmpty(textoMensagem) && _listaAnexos.Count == 0)
             {
-                MessageBox.Show("Por favor, digite uma mensagem ou anexe um arquivo.");
+                MessageBox.Show("Digite uma mensagem ou selecione um arquivo.");
                 return;
             }
 
-            // Se não digitou nada mas anexou, a mensagem é o nome do arquivo
-            if (string.IsNullOrEmpty(textoMensagem) && _listaAnexos.Count > 0)
-            {
-                textoMensagem = "Anexo(s) enviado(s).";
-            }
+            // Se não tiver texto, mas tiver anexo, põe um texto padrão
+            if (string.IsNullOrEmpty(textoMensagem)) textoMensagem = "Envio de anexo.";
 
             try
             {
                 string autor = this.usuarioLogado.Nome;
-                string role = this.usuarioLogado.Role;
+                string role = this.usuarioLogado.Role;
 
-                int novaMensagemId = Database.SalvarMensagem(_chamadoAbertoAtualmente.ID, autor, textoMensagem, role);
-                
-                // ... (código de salvar anexos) ...
+                // 2. Salva a mensagem no Banco e PEGA O ID DELA
+                int idNovaMensagem = Database.SalvarMensagem(_chamadoAbertoAtualmente.ID, autor, textoMensagem, role);
 
-                // ### INÍCIO DA LÓGICA DE NOTIFICAÇÃO ###
-                string roleLower = role.ToLower();
-                if (roleLower == "admin" || roleLower == "adm" || roleLower == "agente")
-                {
-                    // O Agente/Admin enviou. Notifica o SOLICITANTE.
-                    int solicitanteId = Database.BuscarIdUsuarioPorNome(_chamadoAbertoAtualmente.Solicitante);
-                    if (solicitanteId > 0)
-                    {
-                        Database.CriarNotificacao(solicitanteId, $"{autor} respondeu ao seu chamado #{_chamadoAbertoAtualmente.ID}.", _chamadoAbertoAtualmente.ID);
-                    }
-                }
-                else // (É um "usuario")
-                {
-                    // O Usuário enviou. Notifica o AGENTE.
-                    int agenteId = Database.BuscarIdUsuarioPorNome(_chamadoAbertoAtualmente.AtribuidoA);
-                    if (agenteId > 0)
-                    {
-                        Database.CriarNotificacao(agenteId, $"{autor} respondeu no chamado #{_chamadoAbertoAtualmente.ID}.", _chamadoAbertoAtualmente.ID);
-                    }
-                }
+                // 3. Salva os Anexos vinculados a essa mensagem
+                if (_listaAnexos.Count > 0)
+                {
+                    foreach (string caminhoArquivo in _listaAnexos)
+                    {
+                        if (File.Exists(caminhoArquivo))
+                        {
+                            byte[] dadosBytes = File.ReadAllBytes(caminhoArquivo);
+                            string nomeArquivo = Path.GetFileName(caminhoArquivo);
 
-                // 3. Mostra a nova mensagem na tela NA HORA
-                CriaCaixaDeMensagem(autor, role, textoMensagem, DateTime.Now);
+                            Database.SalvarAnexo(idNovaMensagem, nomeArquivo, dadosBytes);
+                        }
+                    }
+                }
 
-                // 4. Limpa tudo
-                txtConversaResposta.Text = "";
-                _listaAnexos.Clear();
-                AtualizarVisorDeAnexos();
+                // 4. Atualiza a tela do chat (cria o balãozinho na hora)
+                CriaCaixaDeMensagem(autor, role, textoMensagem, DateTime.Now, idNovaMensagem);
+
+                // =================================================================================
+                // 5. LÓGICA DE NOTIFICAÇÃO (AQUI ESTÁ O QUE VOCÊ PEDIU!)
+                // =================================================================================
+                string roleLower = role.ToLower();
+                int idChamado = _chamadoAbertoAtualmente.ID;
+
+                // CENÁRIO A: Quem enviou foi um PROFISSIONAL (Admin/Agente)
+                // -> Devemos notificar o USUÁRIO (Solicitante)
+                if (roleLower == "admin" || roleLower == "adm" || roleLower == "agente")
+                {
+                    string nomeSolicitante = _chamadoAbertoAtualmente.Solicitante;
+                    int idUsuarioSolicitante = Database.BuscarIdUsuarioPorNome(nomeSolicitante);
+
+                    if (idUsuarioSolicitante > 0) // Se achou o usuário
+                    {
+                        string msgNotificacao = $"O Agente {autor} respondeu seu chamado #{idChamado}.";
+                        Database.CriarNotificacao(idUsuarioSolicitante, msgNotificacao, idChamado);
+                    }
+                }
+                // CENÁRIO B: Quem enviou foi o USUÁRIO
+                // -> Devemos notificar o AGENTE responsável (se houver um)
+                else
+                {
+                    string nomeAgente = _chamadoAbertoAtualmente.AtribuidoA;
+
+                    // Só notifica se tiver alguém atribuído (diferente de "Não Atribuído")
+                    if (!string.IsNullOrEmpty(nomeAgente) && nomeAgente != "Não Atribuído")
+                    {
+                        int idAgente = Database.BuscarIdUsuarioPorNome(nomeAgente);
+                        if (idAgente > 0)
+                        {
+                            string msgNotificacao = $"O usuário {autor} respondeu no chamado #{idChamado}.";
+                            Database.CriarNotificacao(idAgente, msgNotificacao, idChamado);
+                        }
+                    }
+                }
+                // =================================================================================
+
+                // 6. Limpeza final
+                LimparCampoDeResposta(); // Usa aquele método que limpa texto, lista e visual
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Erro ao salvar a mensagem ou anexos: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Erro ao enviar: " + ex.Message);
             }
         }
-
-        private void lnkFiltroEncLimpar_Click_1(object sender, EventArgs e)
-        {
-            
-        }
-
+        
         private void slaTimer_Tick(object sender, EventArgs e)
         {
             AtualizarLabelsDeTempo();
@@ -2588,14 +2801,17 @@ namespace SistemaLogin
         {
             using (OpenFileDialog ofd = new OpenFileDialog())
             {
-                ofd.Multiselect = true; // Permite selecionar vários arquivos
-                ofd.Title = "Selecionar Anexos";
+                ofd.Multiselect = true;
+                ofd.Title = "Selecionar Arquivos";
+                ofd.Filter = "Imagens|*.jpg;*.jpeg;*.png;*.bmp|Todos os arquivos|*.*";
+
                 if (ofd.ShowDialog() == DialogResult.OK)
                 {
-                    // Adiciona os arquivos na nossa lista
-                    _listaAnexos.AddRange(ofd.FileNames);
-                    // Atualiza a tela para mostrar os arquivos
-                    AtualizarVisorDeAnexos();
+                    // Adiciona os novos arquivos à lista existente
+                    _listaAnexos.AddRange(ofd.FileNames);
+
+                    // ATUALIZA O VISUAL
+                    AtualizarPreviewAnexos();
                 }
             }
         }
@@ -2609,64 +2825,7 @@ namespace SistemaLogin
             }
         }
 
-        private void AtualizarVisorDeAnexos()
-        {
-            if (flpAnexos == null) return;
-
-            // 1. Limpa APENAS os cards de arquivo (que são do tipo 'Panel')
-            var cardsAntigos = flpAnexos.Controls.OfType<Panel>().ToList();
-            foreach (var card in cardsAntigos)
-            {
-                flpAnexos.Controls.Remove(card);
-            }
-
-            // 2. Verifica se a lista está vazia
-            if (_listaAnexos.Count == 0)
-            {
-                // Lista está vazia, MOSTRA os placeholders
-                if (lblAnexoPlaceholder != null) lblAnexoPlaceholder.Visible = true;
-                if (lnkSelecionarArquivo != null) lnkSelecionarArquivo.Visible = true;
-            }
-            else
-            {
-                // Lista tem arquivos, ESCONDE os placeholders e mostra os cards
-                if (lblAnexoPlaceholder != null) lblAnexoPlaceholder.Visible = false;
-                if (lnkSelecionarArquivo != null) lnkSelecionarArquivo.Visible = false;
-
-                foreach (string caminhoCompleto in _listaAnexos)
-                {
-                    // (O resto do seu código para criar o 'Panel p' está correto)
-                    Panel p = new Panel();
-                    p.Height = 25;
-                    p.AutoSize = true;
-                    p.BackColor = Color.LightGray;
-                    p.Margin = new Padding(3);
-
-                    Label lblNome = new Label();
-                    lblNome.Text = Path.GetFileName(caminhoCompleto);
-                    lblNome.Dock = DockStyle.Left;
-                    lblNome.AutoSize = true;
-                    lblNome.Padding = new Padding(3);
-
-                    Button btnDel = new Button();
-                    btnDel.Text = "X";
-                    btnDel.ForeColor = Color.Red;
-                    btnDel.FlatStyle = FlatStyle.Flat;
-                    btnDel.FlatAppearance.BorderSize = 0;
-                    btnDel.Dock = DockStyle.Right;
-                    btnDel.Width = 25;
-                    btnDel.Tag = caminhoCompleto;
-                    btnDel.Click += (s, e) => {
-                        _listaAnexos.Remove((string)btnDel.Tag);
-                        AtualizarVisorDeAnexos();
-                    };
-
-                    p.Controls.Add(btnDel);
-                    p.Controls.Add(lblNome);
-                    flpAnexos.Controls.Add(p);
-                }
-            }
-        }
+        
 
         private void lblAnexoDropArea_DragDrop(object sender, DragEventArgs e)
         {
@@ -2675,7 +2834,6 @@ namespace SistemaLogin
 
             // Adiciona na lista de anexos e atualiza a tela
             _listaAnexos.AddRange(arquivos);
-            AtualizarVisorDeAnexos();
         }
 
         private void comboBox1_SelectedIndexChanged_1(object sender, EventArgs e)
@@ -2746,77 +2904,123 @@ namespace SistemaLogin
 
         private void pictureBox10_Click(object sender, EventArgs e)
         {
+            // Lógica de Abrir/Fechar o painel
             if (pnlNotificacoes.Visible)
             {
                 pnlNotificacoes.Visible = false;
                 return;
             }
 
-            flpNotificacoes.Controls.Clear();
+            flpNotificacoes.Controls.Clear(); // Limpa as antigas
 
             try
             {
-                // ### MUDANÇA AQUI ###
-                // 1. Busca TODAS as notificações, não apenas as não lidas
-                DataTable dtNotificacoes = Database.BuscarTodasNotificacoes(this.usuarioLogado.ID);
+                DataTable dtNotificacoes = Database.BuscarTodasNotificacoes(this.usuarioLogado.ID);
 
                 if (dtNotificacoes.Rows.Count > 0)
                 {
-                    // 2. Faz um loop e cria os Labels
-                    foreach (DataRow row in dtNotificacoes.Rows)
+                    foreach (DataRow row in dtNotificacoes.Rows)
                     {
-                        bool lida = Convert.ToBoolean(row["Lida"]); // Pega o status
+                        bool lida = Convert.ToBoolean(row["Lida"]);
+                        DateTime dataCriacao = Convert.ToDateTime(row["DataCriacao"]);
+                        string textoMensagem = row["Mensagem"].ToString();
+                        int? idChamado = row["IdChamado"] != DBNull.Value ? (int?)row["IdChamado"] : null;
 
-                        Label lbl = new Label();
-                        lbl.Text = row["Mensagem"].ToString();
-                        lbl.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
-                        lbl.Dock = DockStyle.Top;
-                        lbl.Padding = new Padding(10);
-                        lbl.AutoSize = true;
-                        lbl.Tag = row["IdChamado"];
+                        // 1. O Container da Notificação (Item)
+                        Panel pnlItem = new Panel();
+                        pnlItem.Width = flpNotificacoes.Width - 25; // Ajusta largura (desconta scroll)
+                        pnlItem.Height = 50; // Altura fixa para caber texto e data
+                        pnlItem.Margin = new Padding(0, 0, 0, 1); // Linha de separação
+                        pnlItem.Cursor = Cursors.Hand;
+                        pnlItem.Tag = idChamado; // Guarda o ID para o clique
 
-                        // ### LÓGICA DE COR (LIDA vs NÃO LIDA) ###
+                        // --- LÓGICA DE CORES ADICIONADA AQUI ---
                         if (lida)
                         {
-                            // Cor para notificações JÁ LIDAS
-                            lbl.BackColor = Color.FromArgb(245, 245, 245); // Cinza claro
-                            lbl.ForeColor = Color.Gray;
+                            // JÁ LIDA: Fundo Cinza (histórico)
+                            pnlItem.BackColor = Color.FromArgb(245, 245, 245);
                         }
                         else
                         {
-                            // Cor para notificações NOVAS (não lidas)
-                            lbl.BackColor = Color.White;
-                            lbl.ForeColor = Color.Black;
+                            // NOVA: Fundo Branco (destaque)
+                            pnlItem.BackColor = Color.White;
                         }
-                        // ########################################
+                        // ---------------------------------------
 
-                        if (lbl.Tag != DBNull.Value)
+                        // 2. Label da MENSAGEM
+                        Label lblMsg = new Label();
+                        lblMsg.Text = textoMensagem;
+                        lblMsg.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+                        lblMsg.ForeColor = Color.Black;
+                        lblMsg.Location = new Point(5, 5); // Posição no topo
+                        lblMsg.AutoSize = true;
+                        lblMsg.MaximumSize = new Size(pnlItem.Width - 10, 0); // Quebra linha se for grande
+
+                        // 3. Label do TEMPO
+                        Label lblTempo = new Label();
+                        lblTempo.Text = FormatarTempoRelativo(dataCriacao); // Usa a função de tempo relativo
+                        lblTempo.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
+                        lblTempo.ForeColor = Color.Gray; // Cinza para ficar discreto
+                        lblTempo.Location = new Point(5, 30); // Fica embaixo da mensagem
+                        lblTempo.AutoSize = true;
+
+                        // 4. Evento de Clique (Abrir Chamado)
+                        EventHandler abrirChamadoClick = (s, ev) =>
                         {
-                            lbl.Cursor = Cursors.Hand;
-                            lbl.Click += (senderLabel, eLabel) => {
-                                // ... (seu código de clique aqui) ...
-                            };
-                        }
+                            if (pnlItem.Tag != null)
+                            {
+                                int idParaAbrir = (int)pnlItem.Tag;
 
-                        flpNotificacoes.Controls.Add(lbl);
+                                // Busca os dados do chamado no banco
+                                Chamado chamadoEncontrado = Database.BuscarChamadoPorId(idParaAbrir);
+
+                                if (chamadoEncontrado != null)
+                                {
+                                    // Fecha o painel de notificações
+                                    pnlNotificacoes.Visible = false;
+
+                                    // Abre o painel de conversa
+                                    MostrarPainel(pnlConversaUsuario);
+
+                                    // Carrega os dados e mensagens desse chamado
+                                    CarregarConversaDoChamado(chamadoEncontrado);
+                                }
+                                else
+                                {
+                                    MessageBox.Show("Este chamado não existe mais ou foi excluído.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                }
+                            }
+                        };
+
+                        // Associa o clique a todos os elementos do item
+                        pnlItem.Click += abrirChamadoClick;
+                        lblMsg.Click += abrirChamadoClick;
+                        lblTempo.Click += abrirChamadoClick;
+
+                        // Monta o item
+                        pnlItem.Controls.Add(lblMsg);
+                        pnlItem.Controls.Add(lblTempo);
+
+                        // Adiciona na lista principal
+                        flpNotificacoes.Controls.Add(pnlItem);
                     }
                 }
                 else
                 {
-                    Label lbl = new Label();
-                    lbl.Text = "Nenhuma notificação encontrada.";
-                    lbl.Font = new Font("Segoe UI", 9F, FontStyle.Italic);
-                    lbl.ForeColor = Color.Gray;
-                    lbl.Padding = new Padding(10);
-                    flpNotificacoes.Controls.Add(lbl);
-                    }
+                    // Sem notificações
+                    Label lblVazio = new Label();
+                    lblVazio.Text = "Nenhuma notificação.";
+                    lblVazio.ForeColor = Color.Gray;
+                    lblVazio.AutoSize = true;
+                    lblVazio.Padding = new Padding(10);
+                    flpNotificacoes.Controls.Add(lblVazio);
+                }
 
-                // 3. Mostra o painel
-                pnlNotificacoes.Visible = true;
+                // Mostra o painel
+                pnlNotificacoes.Visible = true;
                 pnlNotificacoes.BringToFront();
 
-                // 4. Marca as notificações como lidas (Isso ainda é importante!)
-                // (Assim, da próxima vez, elas aparecerão cinzas)
+                // Marca como lidas (para a próxima vez que abrir ficarem cinzas)
                 Database.MarcarNotificacoesComoLidas(this.usuarioLogado.ID);
             }
             catch (Exception ex)
@@ -3195,5 +3399,415 @@ namespace SistemaLogin
                 }
             }
         }
+
+        private void btnConversaReabrirChamado_Click(object sender, EventArgs e)
+        {
+            if (_chamadoAbertoAtualmente == null) return;
+
+            DialogResult confirma = MessageBox.Show(
+                "Deseja realmente REABRIR este chamado?",
+                "Reabrir Chamado",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (confirma == DialogResult.Yes)
+            {
+                try
+                {
+                    // 1. Atualiza o status no banco
+                    Database.AtualizarStatusChamado(_chamadoAbertoAtualmente.ID, "Reaberto");
+
+                    // 2. Adiciona uma mensagem automática no chat avisando que foi reaberto
+                    string autor = this.usuarioLogado.Nome;
+                    string role = this.usuarioLogado.Role;
+                    Database.SalvarMensagem(_chamadoAbertoAtualmente.ID, autor, "--- O CHAMADO FOI REABERTO ---", role);
+
+                    // 3. Atualiza a tela
+                    MessageBox.Show("Chamado reaberto com sucesso!");
+
+                    // Atualiza as listas do fundo
+                    CarregarChamadosNovos();
+                    CarregarChamadosAtribuidos();
+
+                    // Recarrega a conversa atual para atualizar o status e os botões
+                    // Precisamos buscar o chamado atualizado do banco para garantir
+                    // Se você não tiver um método para buscar um único chamado, 
+                    // atualize o objeto manualmente:
+                    _chamadoAbertoAtualmente.Status = "Reaberto";
+                    CarregarConversaDoChamado(_chamadoAbertoAtualmente);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Erro ao reabrir: " + ex.Message);
+                }
+            }
+        }
+
+        private void CriaCardInicialDoChamado(Chamado chamado)
+        {
+            if (pnlMensagensContainer == null) return;
+
+            // 1. O Card Principal (Container)
+            Panel card = new Panel();
+            card.BackColor = Color.White; // Fundo branco para destacar
+            card.Padding = new Padding(15);
+            card.Margin = new Padding(20, 10, 20, 20);
+            card.Dock = DockStyle.Top;
+            card.AutoSize = true;
+            // Uma borda sutil
+            card.BorderStyle = BorderStyle.FixedSingle;
+
+            // 2. Layout interno (usando FlowLayoutPanel para empilhar os itens dentro do card)
+            FlowLayoutPanel layoutInterno = new FlowLayoutPanel();
+            layoutInterno.Dock = DockStyle.Fill;
+            layoutInterno.FlowDirection = FlowDirection.TopDown;
+            layoutInterno.AutoSize = true;
+            layoutInterno.WrapContents = false;
+            layoutInterno.Width = pnlMensagensContainer.Width - 60; // Ajuste de largura
+
+            // --- TÍTULO E ID ---
+            Label lblTitulo = new Label();
+            lblTitulo.Text = $"#{chamado.ID} - {chamado.Titulo}";
+            lblTitulo.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            lblTitulo.AutoSize = true;
+            lblTitulo.Margin = new Padding(0, 0, 0, 10);
+
+            // --- DETALHES (Prioridade / Categoria) ---
+            Label lblDetalhes = new Label();
+            lblDetalhes.Text = $"Categoria: {chamado.Categoria}  |  Prioridade: {chamado.Prioridade}  |  Data: {chamado.Data}";
+            lblDetalhes.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+            lblDetalhes.ForeColor = Color.DimGray;
+            lblDetalhes.AutoSize = true;
+            lblDetalhes.Margin = new Padding(0, 0, 0, 10);
+
+            // --- DESCRIÇÃO (Texto do usuário) ---
+            Label lblDescricaoTitulo = new Label();
+            lblDescricaoTitulo.Text = "Descrição do Problema:";
+            lblDescricaoTitulo.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblDescricaoTitulo.AutoSize = true;
+
+            Label lblDescricao = new Label();
+            lblDescricao.Text = chamado.Descricao;
+            lblDescricao.Font = new Font("Segoe UI", 10F);
+            lblDescricao.AutoSize = true;
+            lblDescricao.MaximumSize = new Size(layoutInterno.Width - 10, 0); // Quebra de linha automática
+            lblDescricao.Margin = new Padding(0, 0, 0, 15);
+
+            // --- ADICIONANDO OS TEXTOS AO LAYOUT ---
+            layoutInterno.Controls.Add(lblTitulo);
+            layoutInterno.Controls.Add(lblDetalhes);
+            layoutInterno.Controls.Add(lblDescricaoTitulo);
+            layoutInterno.Controls.Add(lblDescricao);
+
+            // --- IMAGEM / ANEXO (Atualizado para melhor visualização) ---
+            if (chamado.Imagem != null && chamado.Imagem.Length > 0)
+            {
+                Label lblAnexo = new Label();
+                lblAnexo.Text = "📎 Anexo enviado na abertura:"; // Ícone de clipe adicionado
+                lblAnexo.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+                lblAnexo.ForeColor = Color.FromArgb(0, 122, 204); // Azul padrão
+                lblAnexo.AutoSize = true;
+                lblAnexo.Margin = new Padding(0, 10, 0, 5);
+
+                PictureBox picAnexo = new PictureBox();
+                picAnexo.SizeMode = PictureBoxSizeMode.Zoom;
+                picAnexo.Size = new Size(400, 300); // Tamanho aumentado para ver melhor
+                picAnexo.BorderStyle = BorderStyle.FixedSingle; // Borda para destacar do fundo branco
+                picAnexo.Image = BytesParaImagem(chamado.Imagem);
+                picAnexo.Cursor = Cursors.Hand;
+
+                // Clique na imagem para abrir grande (Visualizador)
+                picAnexo.Click += (s, e) => {
+                    Form preview = new Form();
+                    preview.Text = "Visualizar Anexo";
+                    preview.Size = new Size(800, 600);
+                    preview.StartPosition = FormStartPosition.CenterScreen;
+                    // Ícone do form se quiser: preview.Icon = this.Icon; 
+
+                    PictureBox p = new PictureBox
+                    {
+                        Dock = DockStyle.Fill,
+                        Image = picAnexo.Image,
+                        SizeMode = PictureBoxSizeMode.Zoom
+                    };
+                    preview.Controls.Add(p);
+                    preview.ShowDialog();
+                };
+
+                layoutInterno.Controls.Add(lblAnexo);
+                layoutInterno.Controls.Add(picAnexo);
+            }
+
+            // Adiciona o layout ao Card, e o Card ao Container Principal
+            card.Controls.Add(layoutInterno);
+            pnlMensagensContainer.Controls.Add(card);
+
+            // Joga ele para o topo visualmente
+            card.BringToFront();
+        }
+
+        private void AtualizarPreviewAnexos()
+        {
+            // 1. Limpa o visual atual (as miniaturas antigas)
+            flpPreviewAnexos.Controls.Clear();
+
+            // 2. Verifica a quantidade de arquivos
+            int qtd = _listaAnexos.Count;
+
+            if (qtd == 0)
+            {
+                // --- SEM ARQUIVOS ---
+                flpPreviewAnexos.Visible = false;
+                if (lblSetaAnexos != null) lblSetaAnexos.Visible = false; // Esconde a seta
+                lnkSelecionarArquivo.Text = "selecione um arquivo";
+                lnkSelecionarArquivo.LinkColor = Color.Blue;
+            }
+            else
+            {
+                // --- COM ARQUIVOS ---
+                // Mostra a seta
+                if (lblSetaAnexos != null)
+                {
+                    lblSetaAnexos.Visible = true;
+                    lblSetaAnexos.Text = "▼"; // Já começa apontando para baixo
+                }
+
+                // Mostra o painel automaticamente para o usuário ver o que selecionou
+                flpPreviewAnexos.Visible = true;
+
+                // Atualiza o texto do link
+                lnkSelecionarArquivo.Text = $"{qtd} arquivo(s) (Adicionar mais...)";
+
+                // --- GERAÇÃO DOS CARDS ---
+                foreach (string caminho in _listaAnexos)
+                {
+                    Panel pnlArquivo = new Panel();
+                    pnlArquivo.Size = new Size(60, 60);
+                    pnlArquivo.BorderStyle = BorderStyle.FixedSingle;
+                    pnlArquivo.Margin = new Padding(3);
+
+                    PictureBox picThumb = new PictureBox();
+                    picThumb.Dock = DockStyle.Fill;
+                    picThumb.SizeMode = PictureBoxSizeMode.Zoom;
+                    picThumb.Cursor = Cursors.Hand; // Mãozinha para indicar clique
+
+                    try
+                    {
+                        // Carrega a imagem sem travar o arquivo
+                        using (var bmpTemp = new Bitmap(caminho))
+                        {
+                            // Cria uma CÓPIA em memória para o thumbnail
+                            // Isso é crucial para não dar erro quando o 'using' fechar o arquivo
+                            Image imgCopia = new Bitmap(bmpTemp);
+                            picThumb.Image = imgCopia;
+
+                            // --- EVENTO DE CLIQUE PARA ABRIR O OVERLAY (ZOOM) ---
+                            picThumb.Click += (s, e) =>
+                            {
+                                // Cria uma nova cópia limpa para passar para o visualizador
+                                // (Garante que não haja conflito de threads ou GDI+)
+                                Image imagemParaZoom = new Bitmap(imgCopia);
+                                AbrirImagemNoOverlay(imagemParaZoom);
+                            };
+                            // ----------------------------------------------------
+                        }
+                    }
+                    catch
+                    {
+                        // Se falhar (ex: não é imagem), mostra um fundo cinza
+                        picThumb.BackColor = Color.LightGray;
+                    }
+
+                    // Botão de Remover
+                    Button btnRemover = new Button();
+                    btnRemover.Text = "X";
+                    btnRemover.Size = new Size(20, 20);
+                    btnRemover.ForeColor = Color.White;
+                    btnRemover.BackColor = Color.Red;
+                    btnRemover.FlatStyle = FlatStyle.Flat;
+                    btnRemover.FlatAppearance.BorderSize = 0;
+                    btnRemover.Font = new Font("Arial", 6, FontStyle.Bold);
+                    btnRemover.Location = new Point(38, 0);
+                    btnRemover.Cursor = Cursors.Hand;
+
+                    btnRemover.Click += (s, e) =>
+                    {
+                        _listaAnexos.Remove(caminho);
+                        AtualizarPreviewAnexos(); // Chama recursivamente para atualizar a contagem
+                    };
+
+                    pnlArquivo.Controls.Add(btnRemover);
+                    pnlArquivo.Controls.Add(picThumb);
+                    flpPreviewAnexos.Controls.Add(pnlArquivo);
+                }
+            }
+        }
+
+        private void lblSetaAnexos_Click(object sender, EventArgs e)
+        {
+            // Inverte a visibilidade do painel (se tá aberto, fecha; se tá fechado, abre)
+            flpPreviewAnexos.Visible = !flpPreviewAnexos.Visible;
+
+            // Muda o desenho da setinha dependendo se o painel está visível ou não
+            if (flpPreviewAnexos.Visible)
+            {
+                lblSetaAnexos.Text = "▼"; // Aponta para baixo (Aberto)
+            }
+            else
+            {
+                lblSetaAnexos.Text = "▶"; // Aponta para o lado (Fechado)
+            }
+        }
+
+        private void ConfigurarVisualizadorOverlay()
+        {
+            // 1. Configura o Painel de Fundo (Escuro)
+            pnlOverlayImagem = new Panel();
+            pnlOverlayImagem.Dock = DockStyle.Fill; // Cobre a tela toda
+            pnlOverlayImagem.BackColor = Color.FromArgb(30, 30, 30); // Fundo cinza quase preto
+            pnlOverlayImagem.Visible = false; // Começa escondido
+            pnlOverlayImagem.Parent = this; // Adiciona ao Form
+            pnlOverlayImagem.BringToFront(); // Garante que fique na frente de tudo
+
+            // 2. Configura a Imagem Grande
+            picImagemFull = new PictureBox();
+            picImagemFull.SizeMode = PictureBoxSizeMode.Zoom; // Começa ajustada
+            picImagemFull.Size = new Size(800, 600); // Tamanho inicial
+            picImagemFull.BackColor = Color.Transparent;
+            picImagemFull.Cursor = Cursors.Hand; // Mãozinha para indicar que pode mexer
+            pnlOverlayImagem.Controls.Add(picImagemFull); // Adiciona dentro do painel
+
+            // 3. Configura o Botão Fechar (X)
+            btnFecharOverlay = new Button();
+            btnFecharOverlay.Text = "X";
+            btnFecharOverlay.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            btnFecharOverlay.ForeColor = Color.White;
+            btnFecharOverlay.BackColor = Color.Red;
+            btnFecharOverlay.FlatStyle = FlatStyle.Flat;
+            btnFecharOverlay.FlatAppearance.BorderSize = 0;
+            btnFecharOverlay.Size = new Size(40, 40);
+            btnFecharOverlay.Location = new Point(pnlOverlayImagem.Width - 50, 10); // Canto superior direito
+            btnFecharOverlay.Anchor = AnchorStyles.Top | AnchorStyles.Right; // Gruda no canto
+            btnFecharOverlay.Cursor = Cursors.Hand;
+
+            // Eventos do Botão Fechar
+            btnFecharOverlay.Click += (s, e) => FecharOverlay();
+            pnlOverlayImagem.Controls.Add(btnFecharOverlay);
+
+            // --- EVENTOS DE ZOOM E ARRASTAR ---
+            // Zoom com a rodinha do mouse
+            pnlOverlayImagem.MouseWheel += Evento_ZoomImagem;
+            picImagemFull.MouseWheel += Evento_ZoomImagem; // Garante que funcione se o mouse estiver em cima da foto
+
+            // Arrastar a imagem (Pan)
+            picImagemFull.MouseDown += (s, e) => { _arrastando = true; _posicaoArrasto = e.Location; };
+            picImagemFull.MouseUp += (s, e) => { _arrastando = false; };
+            picImagemFull.MouseMove += (s, e) =>
+            {
+                if (_arrastando)
+                {
+                    picImagemFull.Left += e.X - _posicaoArrasto.X;
+                    picImagemFull.Top += e.Y - _posicaoArrasto.Y;
+                }
+            };
+        }
+
+        // Abre o visualizador
+        private void AbrirImagemNoOverlay(Image imagem)
+        {
+            _imagemOriginalOverlay = imagem; // Salva a original
+            _zoomAtual = 1.0f; // Reseta o zoom
+
+            // Configura tamanho inicial (90% da tela para não ficar gigante de cara)
+            int larguraInicial = (int)(pnlOverlayImagem.Width * 0.9);
+            int alturaInicial = (int)(pnlOverlayImagem.Height * 0.9);
+
+            picImagemFull.Image = imagem;
+            picImagemFull.Size = new Size(larguraInicial, alturaInicial);
+
+            // Centraliza
+            picImagemFull.Left = (pnlOverlayImagem.Width - picImagemFull.Width) / 2;
+            picImagemFull.Top = (pnlOverlayImagem.Height - picImagemFull.Height) / 2;
+
+            pnlOverlayImagem.Visible = true;
+            pnlOverlayImagem.BringToFront();
+            pnlOverlayImagem.Focus(); // Foca para o scroll funcionar
+        }
+
+        // Fecha o visualizador
+        private void FecharOverlay()
+        {
+            pnlOverlayImagem.Visible = false;
+        }
+
+        // Lógica do Zoom (Rodinha do Mouse)
+        private void Evento_ZoomImagem(object sender, MouseEventArgs e)
+        {
+            if (!pnlOverlayImagem.Visible) return;
+
+            // Define a velocidade do zoom
+            float incremento = 0.1f;
+
+            if (e.Delta > 0) _zoomAtual += incremento; // Roda pra cima = Zoom In
+            else _zoomAtual -= incremento;             // Roda pra baixo = Zoom Out
+
+            // Limites do zoom (Mínimo 10%, Máximo 500%)
+            if (_zoomAtual < 0.1f) _zoomAtual = 0.1f;
+            if (_zoomAtual > 5.0f) _zoomAtual = 5.0f;
+
+            // Calcula novo tamanho
+            int novaLargura = (int)(_imagemOriginalOverlay.Width * _zoomAtual);
+            int novaAltura = (int)(_imagemOriginalOverlay.Height * _zoomAtual);
+
+            // Aplica
+            picImagemFull.SizeMode = PictureBoxSizeMode.StretchImage; // Importante para o zoom funcionar customizado
+            picImagemFull.Size = new Size(novaLargura, novaAltura);
+
+            // Opcional: Tenta manter centralizado ou focado (cálculo simples de recentralizar se diminuir muito)
+            if (_zoomAtual <= 1.0f)
+            {
+                picImagemFull.Left = (pnlOverlayImagem.Width - picImagemFull.Width) / 2;
+                picImagemFull.Top = (pnlOverlayImagem.Height - picImagemFull.Height) / 2;
+            }
+        }
+
+        private void LimparCampoDeResposta()
+        {
+            // 1. Limpa o texto
+            if (txtConversaResposta != null)
+                txtConversaResposta.Text = "";
+
+            // 2. Limpa a lista de arquivos na memória
+            if (_listaAnexos != null)
+                _listaAnexos.Clear();
+
+            // 3. Atualiza o visual (esconde o painel de preview e reseta o link)
+            AtualizarPreviewAnexos();
+        }
+
+        private string FormatarTempoRelativo(DateTime data)
+        {
+            TimeSpan diferenca = DateTime.Now - data;
+
+            if (diferenca.TotalSeconds < 60)
+                return "Agora";
+
+            if (diferenca.TotalMinutes < 60)
+                return $"há {diferenca.Minutes} min";
+
+            if (diferenca.TotalHours < 24)
+                return $"há {diferenca.Hours} h";
+
+            if (diferenca.TotalDays < 2)
+                return "Ontem";
+
+            if (diferenca.TotalDays < 30)
+                return $"há {diferenca.Days} dias";
+
+            // Se for muito antigo, mostra a data normal
+            return data.ToString("dd/MM/yyyy");
+        }
+
+        
     } // Fim da classe TelaPrincipal
 } // Fim do namespace

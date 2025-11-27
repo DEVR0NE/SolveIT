@@ -21,6 +21,7 @@ namespace SistemaLogin.Data
         public DateTime DataCadastro { get; set; }
         public byte[] FotoPerfil { get; set; }
         public string Login { get; set; }
+        public string Area { get; set; }
     }
 
     public class Chamado
@@ -109,6 +110,7 @@ namespace SistemaLogin.Data
 
 
                 using (var comando = new SqlCommand(sql, conexao)) { comando.ExecuteNonQuery(); }
+
                 using (var comando = new SqlCommand(sqlAlterTelefone, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterData, conexao)) { comando.ExecuteNonQuery(); }
                 using (var comando = new SqlCommand(sqlAlterToken, conexao)) { comando.ExecuteNonQuery(); }
@@ -248,12 +250,20 @@ namespace SistemaLogin.Data
             }
         }
 
-        public static void AtualizarPerfilUsuario(string emailAtual, string novoNome, string novoTelefone, byte[] novaFoto, string novoLogin)
+        public static void AtualizarPerfilUsuario(string emailAtual, string novoNome, string novoTelefone, byte[] novaFoto, string novoLogin, string novaArea, DateTime novaData)
         {
             using (var conexao = GetConnection())
             {
                 conexao.Open();
 
+                // 1. GARANTIA: Cria a coluna 'Area' se ela não existir no banco
+                string sqlAlter = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Usuarios' AND COLUMN_NAME = 'Area') ALTER TABLE Usuarios ADD Area NVARCHAR(100) NULL";
+                using (var cmdAlter = new SqlCommand(sqlAlter, conexao))
+                {
+                    cmdAlter.ExecuteNonQuery();
+                }
+
+                // 2. Verificação de Login duplicado (igual você já tinha)
                 string checkSql = "SELECT COUNT(1) FROM Usuarios WHERE Login = @NovoLogin AND Email != @EmailAtual";
                 using (var checkCmd = new SqlCommand(checkSql, conexao))
                 {
@@ -261,16 +271,19 @@ namespace SistemaLogin.Data
                     checkCmd.Parameters.AddWithValue("@EmailAtual", emailAtual);
                     if ((int)checkCmd.ExecuteScalar() > 0)
                     {
-                        throw new Exception("Este nome de usuário (Login) já está em uso por outra conta.");
+                        throw new Exception("Este nome de usuário (Login) já está em uso.");
                     }
                 }
 
+                // 3. ATUALIZAÇÃO (Incluindo Area e DataCadastro)
                 string sql = @"UPDATE Usuarios 
-                               SET Nome = @NovoNome, 
-                                   Telefone = @NovoTelefone, 
-                                   FotoPerfil = @NovaFoto,
-                                   Login = @NovoLogin
-                               WHERE Email = @EmailAtual";
+                       SET Nome = @NovoNome, 
+                           Telefone = @NovoTelefone, 
+                           FotoPerfil = @NovaFoto,
+                           Login = @NovoLogin,
+                           Area = @NovaArea,
+                           DataCadastro = @NovaData
+                       WHERE Email = @EmailAtual";
 
                 using (var comando = new SqlCommand(sql, conexao))
                 {
@@ -278,6 +291,10 @@ namespace SistemaLogin.Data
                     comando.Parameters.AddWithValue("@EmailAtual", emailAtual);
                     comando.Parameters.AddWithValue("@NovoTelefone", string.IsNullOrWhiteSpace(novoTelefone) ? (object)DBNull.Value : novoTelefone);
                     comando.Parameters.AddWithValue("@NovoLogin", novoLogin);
+
+                    // Novos Parâmetros
+                    comando.Parameters.AddWithValue("@NovaArea", string.IsNullOrWhiteSpace(novaArea) ? (object)DBNull.Value : novaArea);
+                    comando.Parameters.AddWithValue("@NovaData", novaData);
 
                     SqlParameter fotoParam = new SqlParameter("@NovaFoto", SqlDbType.VarBinary, -1);
                     if (novaFoto != null) { fotoParam.Value = novaFoto; }
@@ -297,49 +314,85 @@ namespace SistemaLogin.Data
             using (var conexao = GetConnection())
             {
                 conexao.Open();
+
+                // 1. Cria a tabela se ela não existir (para bancos novos)
                 string sql = @"
-                    IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Chamados' AND xtype='U')
-                    CREATE TABLE Chamados (
-                        Id INT IDENTITY(1,1) PRIMARY KEY,
-                        Titulo NVARCHAR(200) NOT NULL,
-                        Descricao NVARCHAR(MAX) NOT NULL,
-                        Prioridade NVARCHAR(50),
-                        Categoria NVARCHAR(100),
-                        Status NVARCHAR(50),
-                        DataCriacao DATETIME NOT NULL,
-                        NomeEmpresa NVARCHAR(100),
-                        Solicitante NVARCHAR(100),
-                        AtribuidoA NVARCHAR(100),
-                        Avaliacao NVARCHAR(50) NULL,
-                        EmailContato NVARCHAR(100) NULL,
-                        DataAtribuicao DATETIME NULL
-                    );";
+        IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Chamados' AND xtype='U')
+        CREATE TABLE Chamados (
+            Id INT IDENTITY(1,1) PRIMARY KEY,
+            Titulo NVARCHAR(200) NOT NULL,
+            Descricao NVARCHAR(MAX) NOT NULL,
+            Prioridade NVARCHAR(50),
+            Categoria NVARCHAR(100),
+            Status NVARCHAR(50),
+            DataCriacao DATETIME NOT NULL,
+            NomeEmpresa NVARCHAR(100),
+            Solicitante NVARCHAR(100),
+            AtribuidoA NVARCHAR(100),
+            Avaliacao NVARCHAR(50) NULL,
+            EmailContato NVARCHAR(100) NULL, 
+            Imagem VARBINARY(MAX) NULL
+        );";
 
-                // --- NOVO SCRIPT ALTER ---
-                string sqlAlterAvaliacao = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Chamados' AND COLUMN_NAME = 'Avaliacao') ALTER TABLE Chamados ADD Avaliacao NVARCHAR(50) NULL";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.ExecuteNonQuery();
+                }
 
-                using (var comando = new SqlCommand(sql, conexao)) { comando.ExecuteNonQuery(); }
-                using (var comando = new SqlCommand(sqlAlterAvaliacao, conexao)) { comando.ExecuteNonQuery(); }
+                // 2. ATUALIZAÇÃO AUTOMÁTICA: Adiciona a coluna EmailContato se ela faltar
+                string sqlAlterEmail = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Chamados' AND COLUMN_NAME = 'EmailContato') ALTER TABLE Chamados ADD EmailContato NVARCHAR(100) NULL";
+                using (var comando = new SqlCommand(sqlAlterEmail, conexao))
+                {
+                    comando.ExecuteNonQuery();
+                }
+
+                // 3. ATUALIZAÇÃO AUTOMÁTICA: Adiciona a coluna Imagem se ela faltar
+                string sqlAlterImagem = "IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Chamados' AND COLUMN_NAME = 'Imagem') ALTER TABLE Chamados ADD Imagem VARBINARY(MAX) NULL";
+                using (var comando = new SqlCommand(sqlAlterImagem, conexao))
+                {
+                    comando.ExecuteNonQuery();
+                }
             }
         }
 
-        public static int AbrirChamado(string titulo, string solicitante, string prioridade, string categoria, string emailContato, string descricao, string nomeEmpresa)
+        public static int AbrirChamado(string titulo, string solicitante, string prioridade, string categoria, string emailContato, string descricao, string nomeEmpresa, byte[] imagem)
         {
-            CriarTabelaChamados();
+            CriarTabelaChamados(); // Garante que a tabela existe
             using (var conexao = GetConnection())
             {
                 conexao.Open();
-                // ### CORREÇÃO: Adicionado 'SELECT SCOPE_IDENTITY()' ###
-                string sql = @"INSERT INTO Chamados 
-                                (Titulo, Solicitante, Prioridade, Categoria, Descricao, Status, DataCriacao, NomeEmpresa) 
-                               VALUES 
-                                (@Titulo, @Solicitante, @Prioridade, @Categoria, @Descricao, @Status, @DataCriacao, @NomeEmpresa);
-                               SELECT SCOPE_IDENTITY();"; // Pega o último ID inserido
-                using (var comando = new SqlCommand(sql, conexao))
-                {
-                    // ... (todos os seus 'comando.Parameters.AddWithValue'...)
 
-                    // ### CORREÇÃO: Mude de ExecuteNonQuery para ExecuteScalar ###
+                // ATENÇÃO: Adicionei o campo "Imagem" no INSERT abaixo
+                string sql = @"INSERT INTO Chamados 
+                       (Titulo, Solicitante, Prioridade, Categoria, Descricao, Status, DataCriacao, NomeEmpresa, EmailContato, Imagem) 
+                       VALUES 
+                       (@Titulo, @Solicitante, @Prioridade, @Categoria, @Descricao, @Status, @DataCriacao, @NomeEmpresa, @EmailContato, @Imagem);
+                       SELECT CAST(scope_identity() AS int);";
+
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@Titulo", titulo);
+                    comando.Parameters.AddWithValue("@Solicitante", solicitante);
+                    comando.Parameters.AddWithValue("@Prioridade", prioridade);
+                    comando.Parameters.AddWithValue("@Categoria", categoria);
+                    comando.Parameters.AddWithValue("@Descricao", descricao);
+                    comando.Parameters.AddWithValue("@Status", "Aberto");
+                    comando.Parameters.AddWithValue("@DataCriacao", DateTime.Now);
+                    comando.Parameters.AddWithValue("@NomeEmpresa", nomeEmpresa);
+                    comando.Parameters.AddWithValue("@EmailContato", emailContato);
+
+                    // Lógica para salvar a imagem (se houver) ou NULL
+                    SqlParameter paramImagem = new SqlParameter("@Imagem", SqlDbType.VarBinary);
+                    if (imagem != null && imagem.Length > 0)
+                    {
+                        paramImagem.Value = imagem;
+                    }
+                    else
+                    {
+                        paramImagem.Value = DBNull.Value;
+                    }
+                    comando.Parameters.Add(paramImagem);
+
                     object result = comando.ExecuteScalar();
                     return Convert.ToInt32(result);
                 }
@@ -645,36 +698,7 @@ namespace SistemaLogin.Data
         }
         #endregion
 
-        public static List<Chamado> ConverterDataTableParaLista(DataTable dt)
-        {
-            List<Chamado> listaChamados = new List<Chamado>();
-
-            if (dt == null || dt.Rows.Count == 0)
-            {
-                return listaChamados;
-            }
-
-            foreach (DataRow row in dt.Rows)
-            {
-                Chamado c = new Chamado
-                {
-                    ID = Convert.ToInt32(row["Id"]),
-                    Titulo = row["Titulo"].ToString(),
-                    Descricao = row["Descricao"].ToString(),
-                    Prioridade = row["Prioridade"].ToString(),
-                    Categoria = row["Categoria"].ToString(),
-                    Status = row["Status"].ToString(),
-                    Data = Convert.ToDateTime(row["DataCriacao"]),
-                    NomeEmpresa = row["NomeEmpresa"].ToString(),
-                    Solicitante = row["Solicitante"].ToString(),
-                    AtribuidoA = row["AtribuidoA"] != DBNull.Value ? row["AtribuidoA"].ToString() : "Não Atribuído",
-                    Avaliacao = row["Avaliacao"] != DBNull.Value ? row["Avaliacao"].ToString() : "-", // <-- [CORREÇÃO] Usando "-" como padrão
-                  EmailContato = row.Table.Columns.Contains("EmailContato") && row["EmailContato"] != DBNull.Value ? row["EmailContato"].ToString() : ""
-                };
-                listaChamados.Add(c);
-            }
-            return listaChamados;
-        }
+        
 
         public static DataTable BuscarProfissionais()
         {
@@ -866,19 +890,23 @@ namespace SistemaLogin.Data
         // --- [NOVO MÉTODO] ---
         // Filtro do Usuário (Encerrados)
         public static DataTable BuscarChamadosEncerradosFiltrados(
-            string nomeSolicitante, string prioridade, string categoria,
-            string quemAtuou, string avaliacao, DateTime? data)
+    string nomeSolicitante, string prioridade, string categoria,
+    string quemAtuou, string avaliacao, DateTime? data)
         {
+            // Garante que a tabela existe (segurança)
             CriarTabelaChamados();
+
             DataTable dataTable = new DataTable();
 
+            // 1. Query Base: Filtra pelo solicitante E pelos status de encerramento
             string sql = @"SELECT * FROM Chamados 
-                           WHERE Solicitante = @Solicitante 
-                           AND (Status = 'Fechado' OR Status = 'Resolvido' OR Status = 'Cancelado' OR Status = 'Encerrado')";
+                   WHERE Solicitante = @Solicitante 
+                   AND (Status = 'Fechado' OR Status = 'Resolvido' OR Status = 'Cancelado' OR Status = 'Encerrado')";
 
             var parametros = new List<SqlParameter>();
             parametros.Add(new SqlParameter("@Solicitante", nomeSolicitante));
 
+            // 2. Filtros Dinâmicos (Só adiciona se o usuário preencheu)
             if (!string.IsNullOrEmpty(prioridade))
             {
                 sql += " AND Prioridade = @Prioridade";
@@ -894,24 +922,32 @@ namespace SistemaLogin.Data
                 sql += " AND AtribuidoA = @AtribuidoA";
                 parametros.Add(new SqlParameter("@AtribuidoA", quemAtuou));
             }
+
+            // 3. Lógica Especial da Avaliação
             if (!string.IsNullOrEmpty(avaliacao))
             {
                 if (avaliacao == "Sem Avaliação" || avaliacao == "-")
                 {
+                    // Busca quem não tem avaliação (Nulo, vazio ou traço)
                     sql += " AND (Avaliacao IS NULL OR Avaliacao = '-' OR Avaliacao = '')";
                 }
                 else
                 {
+                    // Busca pela nota específica (ex: "Ótimo")
                     sql += " AND Avaliacao = @Avaliacao";
                     parametros.Add(new SqlParameter("@Avaliacao", avaliacao));
                 }
             }
+
+            // 4. Lógica da Data (Ignorando as horas)
             if (data.HasValue)
             {
+                // O comando CONVERT(date, ...) faz o SQL olhar apenas para o dia/mês/ano
                 sql += " AND CONVERT(date, DataCriacao) = CONVERT(date, @Data)";
                 parametros.Add(new SqlParameter("@Data", data.Value.Date));
             }
 
+            // 5. Ordenação (Mais recentes primeiro)
             sql += " ORDER BY Id DESC";
 
             try
@@ -920,7 +956,9 @@ namespace SistemaLogin.Data
                 {
                     using (var comando = new SqlCommand(sql, conexao))
                     {
+                        // Adiciona todos os parâmetros acumulados na lista
                         comando.Parameters.AddRange(parametros.ToArray());
+
                         using (var adapter = new SqlDataAdapter(comando))
                         {
                             adapter.Fill(dataTable);
@@ -932,6 +970,7 @@ namespace SistemaLogin.Data
             {
                 MessageBox.Show("Erro ao aplicar os filtros de usuário: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+
             return dataTable;
         }
         public static DataTable BuscarMensagens(int idChamado)
@@ -1260,26 +1299,113 @@ namespace SistemaLogin.Data
         /// </summary>
         public static DataTable BuscarTodasNotificacoes(int usuarioIdPara)
         {
-            CriarTabelaNotificacoes(); // Garante que a tabela exista
-            DataTable dataTable = new DataTable();
-            try
             {
+                CriarTabelaNotificacoes();
+                DataTable dataTable = new DataTable();
                 using (var conexao = GetConnection())
                 {
-                    // A única mudança é remover o "AND Lida = 0"
-                    string sql = "SELECT * FROM Notificacoes WHERE UsuarioIdPara = @UsuarioIdPara ORDER BY DataCriacao DESC";
+                    conexao.Open();
+
+                    // --- CORREÇÃO AQUI: Removemos qualquer "AND Lida = 0" ---
+                    // Queremos ver o histórico completo, ordenado por data
+                    string sql = "SELECT * FROM Notificacoes WHERE UsuarioIdPara = @UsuarioIdPara ORDER BY DataCriacao DESC";
+
                     using (var adapter = new SqlDataAdapter(sql, conexao))
                     {
                         adapter.SelectCommand.Parameters.AddWithValue("@UsuarioIdPara", usuarioIdPara);
                         adapter.Fill(dataTable);
                     }
                 }
+                return dataTable;
             }
-            catch (Exception ex)
+        }
+
+        public static List<Chamado> ConverterDataTableParaLista(DataTable dt)
+        {
+            List<Chamado> listaChamados = new List<Chamado>();
+
+            if (dt == null || dt.Rows.Count == 0)
+                return listaChamados;
+
+            foreach (DataRow row in dt.Rows)
             {
-                MessageBox.Show("Erro ao buscar notificações: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Chamado c = new Chamado
+                {
+                    ID = Convert.ToInt32(row["Id"]),
+                    Titulo = row["Titulo"].ToString(),
+                    Descricao = row["Descricao"].ToString(),
+                    Prioridade = row["Prioridade"].ToString(),
+                    Categoria = row["Categoria"].ToString(),
+                    Status = row["Status"].ToString(),
+                    Data = Convert.ToDateTime(row["DataCriacao"]),
+                    NomeEmpresa = row["NomeEmpresa"].ToString(),
+                    Solicitante = row["Solicitante"].ToString(),
+                    AtribuidoA = row["AtribuidoA"] != DBNull.Value ? row["AtribuidoA"].ToString() : "Não Atribuído",
+                    Avaliacao = row.Table.Columns.Contains("Avaliacao") && row["Avaliacao"] != DBNull.Value ? row["Avaliacao"].ToString() : "-",
+                    EmailContato = row.Table.Columns.Contains("EmailContato") && row["EmailContato"] != DBNull.Value ? row["EmailContato"].ToString() : ""
+                };
+
+                // --- ADIÇÃO: Tenta ler a imagem se a coluna existir ---
+                if (row.Table.Columns.Contains("Imagem") && row["Imagem"] != DBNull.Value)
+                {
+                    c.Imagem = (byte[])row["Imagem"];
+                }
+
+                listaChamados.Add(c);
+            }
+            return listaChamados;
+        }
+
+        public static DataTable BuscarAnexosPorMensagem(int idMensagem)
+        {
+            // Garante que a tabela existe
+            CriarTabelaAnexos();
+
+            DataTable dataTable = new DataTable();
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = "SELECT NomeArquivo, DadosArquivo FROM Anexos WHERE IdMensagem = @IdMensagem";
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@IdMensagem", idMensagem);
+                    using (var adapter = new SqlDataAdapter(comando))
+                    {
+                        adapter.Fill(dataTable);
+                    }
+                }
             }
             return dataTable;
+        }
+        // Em Database.cs
+
+        public static Chamado BuscarChamadoPorId(int id)
+        {
+            // Reutiliza a estrutura que já existe
+            using (var conexao = GetConnection())
+            {
+                conexao.Open();
+                string sql = "SELECT * FROM Chamados WHERE Id = @Id";
+
+                using (var comando = new SqlCommand(sql, conexao))
+                {
+                    comando.Parameters.AddWithValue("@Id", id);
+
+                    DataTable dt = new DataTable();
+                    using (var adapter = new SqlDataAdapter(comando))
+                    {
+                        adapter.Fill(dt);
+                    }
+
+                    // Se encontrou, converte usando seu método existente
+                    var lista = ConverterDataTableParaLista(dt);
+                    if (lista.Count > 0)
+                    {
+                        return lista[0]; // Retorna o primeiro (e único) chamado encontrado
+                    }
+                }
+            }
+            return null; // Retorna nulo se não achar nada
         }
     }
 }
