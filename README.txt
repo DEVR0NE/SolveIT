@@ -1,49 +1,47 @@
-## README - Configuração do Banco de Dados SolveIT
+# SolveIT — Sistema de Help Desk
 
-Professor Eder, para rodar o projeto SolveIT, é necessário executar os scripts SQL abaixo no SQL Server Management Studio (SSMS).
+Sistema de gestão de chamados técnicos desenvolvido em **C# (.NET / Visual Studio 2022)** com **SQL Server**, focado em usabilidade (UX), triagem de tickets e apoio ao atendimento ao usuário.
 
-Estes scripts irão:
-1. Adicionar a coluna 'Status' na tabela 'Usuarios' (que é criada automaticamente pelo C#).
-2. Criar as tabelas 'Mensagens' e 'Anexos' (necessárias para o chat).
+## ✨ Funcionalidades
+- **Gestão de usuários** com controle de status (`Ativo` / `Inativo`).
+- **Abertura e acompanhamento de chamados** com categorização e triagem.
+- **Chat de apoio com IA (Gemini)** integrado para dúvidas rápidas antes da abertura do chamado.
+- **Suporte a mensagens e anexos** no histórico do atendimento.
+- **Interface front-end** com foco em experiência do usuário (UX) e *tooltips* informativos.
 
-**Instruções:**
-1. Crie um banco de dados chamado `SolveIT`.
-2. Rode a aplicação C# uma vez (ela criará as tabelas 'Usuarios' e 'Chamados').
-3. No SSMS, abra uma "Nova Consulta" no banco `SolveIT` e execute os 3 scripts abaixo.
+## 🛠️ Tecnologias Utilizadas
+- **Linguagem / IDE:** C# (Visual Studio 2022)
+- **Banco de Dados:** SQL Server (SSMS)
+- **IA:** Integração com Gemini
 
-Obrigado!
+## 📸 Capturas de Tela
+> *(Adicione aqui 2 ou 3 prints das telas principais do sistema — ex.: tela de login, painel de chamados e chat)*
 
----------------------------------------------------------------------
+## ⚙️ Configuração do Banco de Dados
 
-### Scripts SQL para Executar:
+1. Crie um banco de dados chamado `SolveIT` no **SQL Server Management Studio (SSMS)**.
+2. Execute a aplicação C# uma vez (ela criará automaticamente as tabelas `Usuarios` e `Chamados`).
+3. No SSMS, abra uma **Nova Consulta** no banco `SolveIT` e execute os 3 scripts abaixo:
 
-
+```sql
 -- Script 1: Adiciona a coluna 'Status' (para ativar/desativar usuários)
-
 ALTER TABLE Usuarios
 ADD Status NVARCHAR(10) NOT NULL DEFAULT 'Ativo';
 GO
 
-
-
 -- Script 2: Cria a tabela 'Mensagens' (para o chat da IA e do usuário)
--- (Adicionada a coluna 'AutorRole' que é usada no código C#)
-
 CREATE TABLE Mensagens (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     IdChamado INT NOT NULL,
     AutorNome NVARCHAR(100),
     Texto NVARCHAR(MAX),
     DataEnvio DATETIME NOT NULL,
-    AutorRole NVARCHAR(50) NULL, 
+    AutorRole NVARCHAR(50) NULL,
     FOREIGN KEY (IdChamado) REFERENCES Chamados(Id)
 );
 GO
 
-
-
 -- Script 3: Cria a tabela 'Anexos' (para os anexos do chat)
-
 CREATE TABLE Anexos (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     IdMensagem INT NOT NULL,
