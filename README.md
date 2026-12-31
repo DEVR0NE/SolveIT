@@ -14,9 +14,6 @@ Sistema de gestão de chamados técnicos desenvolvido em **C# (.NET / Visual Stu
 - **Banco de Dados:** SQL Server (SSMS)
 - **IA:** Integração com Gemini
 
-## 📸 Capturas de Tela
-> *(Adicione aqui 2 ou 3 prints das telas principais do sistema — ex.: tela de login, painel de chamados e chat)*
-
 ## ⚙️ Configuração do Banco de Dados
 
 1. Crie um banco de dados chamado `SolveIT` no **SQL Server Management Studio (SSMS)**.
